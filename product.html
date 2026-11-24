@@ -110,7 +110,7 @@
       </div>
     </a>
 
-    <button class="cb-nav-toggle" onclick="window.CarBot.toggleMobileNav()" aria-label="Toggle Navigation">☰</button>
+    <button type="button" class="cb-nav-toggle" onclick="window.CarBot.toggleMobileNav()" aria-label="Toggle Navigation">☰</button>
 
     <ul class="cb-nav-menu" id="cb-nav-menu">
       <li><a href="/" class="cb-nav-link">Home</a></li>
@@ -130,7 +130,7 @@
         <option value="auto">💻 Auto (OS)</option>
       </select>
 
-      <button onclick="window.CarBot.toggleCart()" class="cb-btn cb-btn-secondary cb-btn-sm" style="position: relative;" aria-label="View Shopping Cart">
+      <button type="button" onclick="window.CarBot.toggleCart()" class="cb-btn cb-btn-secondary cb-btn-sm" style="position: relative;" aria-label="View Shopping Cart">
         🛒
         <span class="cb-cart-count" style="display: none; position: absolute; top: -6px; right: -6px; background: var(--accent-cyan); color: #000; border-radius: 10px; padding: 2px 6px; font-size: 0.7rem; font-weight: 800;">0</span>
       </button>
@@ -169,7 +169,7 @@
           <span class="fitment-badge fitment-verified" id="active-vehicle-label">
             ✓ 2021 BMW 3 Series 330i
           </span>
-          <button onclick="clearVehicleFilter()" class="cb-btn cb-btn-sm cb-btn-secondary" style="margin-left: 0.5rem; padding: 2px 8px; font-size: 0.75rem;">Clear</button>
+          <button type="button" onclick="clearVehicleFilter()" class="cb-btn cb-btn-sm cb-btn-secondary" style="margin-left: 0.5rem; padding: 2px 8px; font-size: 0.75rem;">Clear</button>
         </div>
       </div>
 
@@ -227,7 +227,7 @@
         </div>
 
         <div>
-          <button onclick="applyVehicleFilter()" class="cb-btn cb-btn-primary" style="width: 100%; font-weight: 700;">
+          <button type="button" onclick="applyVehicleFilter()" class="cb-btn cb-btn-primary" style="width: 100%; font-weight: 700;">
             ⚡ Check Fitment
           </button>
         </div>
@@ -236,22 +236,22 @@
 
     <!-- ==================== 15 CATEGORY TABS ==================== -->
     <nav class="cat-scroll-container" id="category-filter-pills" aria-label="Parts Categories">
-      <button onclick="setCategory('all', this)" class="cb-chip active" id="chip-cat-all">All Categories</button>
-      <button onclick="setCategory('Braking', this)" class="cb-chip">Braking</button>
-      <button onclick="setCategory('Engine', this)" class="cb-chip">Engine</button>
-      <button onclick="setCategory('Suspension & Steering', this)" class="cb-chip">Suspension & Steering</button>
-      <button onclick="setCategory('Electrical', this)" class="cb-chip">Electrical</button>
-      <button onclick="setCategory('Cooling', this)" class="cb-chip">Cooling</button>
-      <button onclick="setCategory('Transmission & Drivetrain', this)" class="cb-chip">Transmission</button>
-      <button onclick="setCategory('Fuel & Air Systems', this)" class="cb-chip">Fuel & Air</button>
-      <button onclick="setCategory('HVAC', this)" class="cb-chip">HVAC</button>
-      <button onclick="setCategory('Body & Exterior', this)" class="cb-chip">Body & Exterior</button>
-      <button onclick="setCategory('Interior', this)" class="cb-chip">Interior</button>
-      <button onclick="setCategory('Tyres & Wheels', this)" class="cb-chip">Tyres & Wheels</button>
-      <button onclick="setCategory('Exhaust & Emissions', this)" class="cb-chip">Exhaust & Emissions</button>
-      <button onclick="setCategory('Lubricants & Maintenance', this)" class="cb-chip">Lubricants</button>
-      <button onclick="setCategory('Accessories', this)" class="cb-chip">Accessories</button>
-      <button onclick="setCategory('EV Components', this)" class="cb-chip">EV Components</button>
+      <button type="button" onclick="setCategory('all', this)" class="cb-chip active" id="chip-cat-all">All Categories</button>
+      <button type="button" onclick="setCategory('Braking', this)" class="cb-chip">Braking</button>
+      <button type="button" onclick="setCategory('Engine', this)" class="cb-chip">Engine</button>
+      <button type="button" onclick="setCategory('Suspension & Steering', this)" class="cb-chip">Suspension & Steering</button>
+      <button type="button" onclick="setCategory('Electrical', this)" class="cb-chip">Electrical</button>
+      <button type="button" onclick="setCategory('Cooling', this)" class="cb-chip">Cooling</button>
+      <button type="button" onclick="setCategory('Transmission & Drivetrain', this)" class="cb-chip">Transmission</button>
+      <button type="button" onclick="setCategory('Fuel & Air Systems', this)" class="cb-chip">Fuel & Air</button>
+      <button type="button" onclick="setCategory('HVAC', this)" class="cb-chip">HVAC</button>
+      <button type="button" onclick="setCategory('Body & Exterior', this)" class="cb-chip">Body & Exterior</button>
+      <button type="button" onclick="setCategory('Interior', this)" class="cb-chip">Interior</button>
+      <button type="button" onclick="setCategory('Tyres & Wheels', this)" class="cb-chip">Tyres & Wheels</button>
+      <button type="button" onclick="setCategory('Exhaust & Emissions', this)" class="cb-chip">Exhaust & Emissions</button>
+      <button type="button" onclick="setCategory('Lubricants & Maintenance', this)" class="cb-chip">Lubricants</button>
+      <button type="button" onclick="setCategory('Accessories', this)" class="cb-chip">Accessories</button>
+      <button type="button" onclick="setCategory('EV Components', this)" class="cb-chip">EV Components</button>
     </nav>
 
     <!-- ==================== SEARCH & QUICK FILTERS ==================== -->
@@ -292,7 +292,7 @@
           <h2 class="cb-card-title" id="pcm-title" style="font-size: 1.35rem; margin-top: 0.2rem;">Multi-Seller Price Comparison</h2>
           <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;" id="pcm-oem"></div>
         </div>
-        <button onclick="closeCompareModal()" style="background:none; border:none; color:var(--text-secondary); font-size:1.8rem; cursor:pointer;" aria-label="Close Modal">&times;</button>
+        <button type="button" onclick="closeCompareModal()" style="background:none; border:none; color:var(--text-secondary); font-size:1.8rem; cursor:pointer;" aria-label="Close Modal">&times;</button>
       </div>
 
       <!-- Lowest Price Highlight Banner -->
@@ -368,7 +368,7 @@
     <div class="cb-modal" style="max-width: 640px;">
       <div class="cb-card-header">
         <h3 class="cb-card-title" id="pm-title">Product Details</h3>
-        <button onclick="closeProductModal()" style="background:none; border:none; color:var(--text-secondary); font-size:1.5rem; cursor:pointer;" aria-label="Close Modal">&times;</button>
+        <button type="button" onclick="closeProductModal()" style="background:none; border:none; color:var(--text-secondary); font-size:1.5rem; cursor:pointer;" aria-label="Close Modal">&times;</button>
       </div>
       <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 1.5rem; margin-top: 1.25rem;">
         <img id="pm-img" src="/static/img/engine.jpeg" alt="Selected Spare Part" style="width: 100%; border-radius: 8px; object-fit: cover; border: 1px solid var(--border-subtle); max-height: 240px;">
@@ -379,7 +379,7 @@
           <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;" id="pm-oem-spec"></div>
           <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.4; margin-bottom: 0.75rem;" id="pm-desc"></p>
           <div style="padding: 0.5rem 0.75rem; background: rgba(0,0,0,0.3); border-radius: 6px; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 1rem;" id="pm-compat"></div>
-          <button id="pm-compare-btn" class="cb-btn cb-btn-primary" style="width: 100%;">
+          <button type="button" id="pm-compare-btn" class="cb-btn cb-btn-primary" style="width: 100%;">
             ⚡ Compare Seller Offers
           </button>
         </div>
@@ -398,7 +398,7 @@
       <h3 style="font-family: var(--font-display); font-size: 1.15rem; color: var(--accent-cyan); display: flex; align-items: center; gap: 0.5rem;">
         🛒 Shopping Cart
       </h3>
-      <button onclick="window.CarBot.toggleCart()" style="background:none; border:none; color:var(--text-secondary); font-size:1.5rem; cursor:pointer;" aria-label="Close Cart">&times;</button>
+      <button type="button" onclick="window.CarBot.toggleCart()" style="background:none; border:none; color:var(--text-secondary); font-size:1.5rem; cursor:pointer;" aria-label="Close Cart">&times;</button>
     </div>
     <div class="cb-cart-body" id="cb-cart-items-container"></div>
     <div class="cb-cart-footer">
@@ -410,20 +410,20 @@
         <span>Total (incl. tax)</span>
         <span id="cb-cart-total" style="color: var(--accent-cyan);">$0.00</span>
       </div>
-      <button onclick="window.CarBot.checkout()" class="cb-btn cb-btn-primary" style="width: 100%;">
+      <button type="button" onclick="window.CarBot.checkout()" class="cb-btn cb-btn-primary" style="width: 100%;">
         Confirm Simulated Order &rarr;
       </button>
     </div>
   </aside>
 
   <!-- ==================== UNIFIED FLOATING CHATBOT ==================== -->
-  <button class="cb-chat-toggle" onclick="window.CarBot.toggleChat()" aria-label="Open Automotive Assistant">
+  <button type="button" class="cb-chat-toggle" onclick="window.CarBot.toggleChat()" aria-label="Open Automotive Assistant">
     💬
   </button>
   <div class="cb-chatbox" id="cb-chatbox">
     <div class="cb-chat-header">
       <h4>🚗 CarBot Assistant</h4>
-      <button onclick="window.CarBot.toggleChat()" style="background:none; border:none; color:var(--text-secondary); font-size:1.4rem; cursor:pointer;" aria-label="Close Chat">&times;</button>
+      <button type="button" onclick="window.CarBot.toggleChat()" style="background:none; border:none; color:var(--text-secondary); font-size:1.4rem; cursor:pointer;" aria-label="Close Chat">&times;</button>
     </div>
     <div class="cb-chat-messages" id="cb-chat-messages">
       <div class="cb-chat-bubble bot">
@@ -437,7 +437,7 @@
     </div>
     <div class="cb-chat-input-bar">
       <input type="text" id="cb-chat-input" placeholder="Ask about car parts, compatibility, or orders..." aria-label="Ask about car parts, compatibility, or orders">
-      <button onclick="window.CarBot.sendChatMessage()" class="cb-btn cb-btn-primary cb-btn-sm">Send</button>
+      <button type="button" onclick="window.CarBot.sendChatMessage()" class="cb-btn cb-btn-primary cb-btn-sm">Send</button>
     </div>
   </div>
 
@@ -680,10 +680,10 @@
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr auto; gap: 0.5rem;">
-              <button onclick="openPriceCompare('${p.id}')" class="cb-btn cb-btn-primary cb-btn-sm" style="font-weight: 700; font-size: 0.82rem;">
+              <button type="button" onclick="openPriceCompare('${p.id}')" class="cb-btn cb-btn-primary cb-btn-sm" style="font-weight: 700; font-size: 0.82rem;">
                 ⚡ Find Best Price
               </button>
-              <button onclick="viewProductDetails('${p.id}')" class="cb-btn cb-btn-secondary cb-btn-sm" title="View Specifications" aria-label="View Specs">
+              <button type="button" onclick="viewProductDetails('${p.id}')" class="cb-btn cb-btn-secondary cb-btn-sm" title="View Specifications" aria-label="View Specs">
                 ℹ️
               </button>
             </div>
@@ -882,7 +882,7 @@
               <div style="font-size: 0.72rem; color: var(--text-muted);">${off.delivery_eta_days || 2} business days</div>
             </td>
             <td>
-              <button onclick="addOfferToCart('${off.id}')"
+              <button type="button" onclick="addOfferToCart('${off.id}')"
                       class="cb-btn ${isLowest ? 'cb-btn-primary' : 'cb-btn-secondary'} cb-btn-sm"
                       style="font-size: 0.78rem; font-weight: 700;">
                 Select Offer

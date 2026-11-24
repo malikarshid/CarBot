@@ -149,7 +149,7 @@
       </div>
     </a>
 
-    <button class="cb-nav-toggle" onclick="window.CarBot.toggleMobileNav()" aria-label="Toggle Navigation">☰</button>
+    <button type="button" class="cb-nav-toggle" onclick="window.CarBot.toggleMobileNav()" aria-label="Toggle Navigation">☰</button>
 
     <ul class="cb-nav-menu" id="cb-nav-menu">
       <li><a href="/" class="cb-nav-link">Home</a></li>
@@ -169,7 +169,7 @@
         <option value="auto">💻 Auto (OS)</option>
       </select>
 
-      <button onclick="window.CarBot.toggleCart()" class="cb-btn cb-btn-secondary cb-btn-sm" style="position: relative;" aria-label="View Shopping Cart">
+      <button type="button" onclick="window.CarBot.toggleCart()" class="cb-btn cb-btn-secondary cb-btn-sm" style="position: relative;" aria-label="View Shopping Cart">
         🛒
         <span class="cb-cart-count" style="display: none; position: absolute; top: -6px; right: -6px; background: var(--accent-cyan); color: #000; border-radius: 10px; padding: 2px 6px; font-size: 0.7rem; font-weight: 800;">0</span>
       </button>
@@ -196,10 +196,10 @@
         <div style="flex: 2; min-width: 260px; position: relative;">
           <input type="text" id="ws-location-input" placeholder="Enter City, Locality, Address, or PIN code (e.g. New York, London, Mumbai)..." class="cb-input" aria-label="Search location by city, address or PIN code" onkeydown="if(event.key==='Enter') executeManualGeocode()">
         </div>
-        <button onclick="executeManualGeocode()" class="cb-btn cb-btn-secondary" id="btn-geocode">
+        <button type="button" onclick="executeManualGeocode()" class="cb-btn cb-btn-secondary" id="btn-geocode">
           🔍 Search Area
         </button>
-        <button onclick="requestBrowserGeolocation()" class="cb-btn cb-btn-primary" id="btn-gps-locate">
+        <button type="button" onclick="requestBrowserGeolocation()" class="cb-btn cb-btn-primary" id="btn-gps-locate">
           📍 Use My Location
         </button>
       </div>
@@ -207,11 +207,11 @@
       <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-top: 1rem; padding-top: 0.8rem; border-top: 1px solid var(--border-subtle);">
         <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-secondary);">
           <span>Radius:</span>
-          <button onclick="setSearchRadius(2, this)" class="cb-chip cb-chip-radius">2 km</button>
-          <button onclick="setSearchRadius(5, this)" class="cb-chip cb-chip-radius">5 km</button>
-          <button onclick="setSearchRadius(10, this)" class="cb-chip cb-chip-radius active">10 km</button>
-          <button onclick="setSearchRadius(25, this)" class="cb-chip cb-chip-radius">25 km</button>
-          <button onclick="setSearchRadius(50, this)" class="cb-chip cb-chip-radius">50 km</button>
+          <button type="button" onclick="setSearchRadius(2, this)" class="cb-chip cb-chip-radius">2 km</button>
+          <button type="button" onclick="setSearchRadius(5, this)" class="cb-chip cb-chip-radius">5 km</button>
+          <button type="button" onclick="setSearchRadius(10, this)" class="cb-chip cb-chip-radius active">10 km</button>
+          <button type="button" onclick="setSearchRadius(25, this)" class="cb-chip cb-chip-radius">25 km</button>
+          <button type="button" onclick="setSearchRadius(50, this)" class="cb-chip cb-chip-radius">50 km</button>
         </div>
 
         <div style="display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem;">
@@ -222,28 +222,28 @@
 
       <!-- 19 Service Category Filter Pills -->
       <div class="category-pills-scroll" id="category-pills-container">
-        <button onclick="filterCategory('All', this)" class="cb-chip active">All Services</button>
-        <button onclick="filterCategory('Independent Mechanics & Garages', this)" class="cb-chip">Mechanics & Garages</button>
-        <button onclick="filterCategory('Multi-Brand Workshops', this)" class="cb-chip">Multi-Brand Workshops</button>
-        <button onclick="filterCategory('Authorized Brand Service Centers', this)" class="cb-chip">Authorized Brand Centers</button>
-        <button onclick="filterCategory('Car Dealerships with Service Departments', this)" class="cb-chip">Dealership Service</button>
-        <button onclick="filterCategory('Spare-Parts Wholesalers & Retailers', this)" class="cb-chip">Parts Shops & Wholesalers</button>
-        <button onclick="filterCategory('OEM Parts Dealers', this)" class="cb-chip">OEM Parts Dealers</button>
-        <button onclick="filterCategory('Tyre & Wheel Service Centers', this)" class="cb-chip">Tyres & Alignment</button>
-        <button onclick="filterCategory('Battery Shops & Roadside Battery Assistance', this)" class="cb-chip">Battery & Roadside</button>
-        <button onclick="filterCategory('Car Electricians & Diagnostic Specialists', this)" class="cb-chip">Auto Electricians</button>
-        <button onclick="filterCategory('AC & Climate Control Specialists', this)" class="cb-chip">AC & Climate Control</button>
-        <button onclick="filterCategory('Denting, Painting & Accident Bodywork', this)" class="cb-chip">Bodywork & Paint</button>
-        <button onclick="filterCategory('Engine, Transmission & Clutch Specialists', this)" class="cb-chip">Engine & Gearbox</button>
-        <button onclick="filterCategory('Car Washing & Detailing Studios', this)" class="cb-chip">Car Wash & Detailing</button>
-        <button onclick="filterCategory('Windshield & Auto Glass Repair', this)" class="cb-chip">Auto Glass Repair</button>
-        <button onclick="filterCategory('Puncture Repair & Mobile Tyre Vans', this)" class="cb-chip">Puncture Repair</button>
-        <button onclick="filterCategory('24/7 Towing, Breakdown & Roadside Assistance', this)" class="cb-chip">24/7 Towing Recovery</button>
-        <button onclick="filterCategory('Vehicle Inspection & Pre-Purchase Certification', this)" class="cb-chip">Vehicle Inspection</button>
-        <button onclick="filterCategory('Key Replacement & Automotive Locksmiths', this)" class="cb-chip">Locksmith & Keys</button>
-        <button onclick="filterCategory('EV Service Centers & High-Voltage Specialists', this)" class="cb-chip">Hybrid & EV Centers</button>
-        <button onclick="filterCategory('Exhaust & Emissions Test Centers', this)" class="cb-chip">Exhaust & Emissions</button>
-        <button onclick="filterCategory('Wheel Alignment, Balancing & Suspension', this)" class="cb-chip">Wheel Alignment & Suspension</button>
+        <button type="button" onclick="filterCategory('All', this)" class="cb-chip active">All Services</button>
+        <button type="button" onclick="filterCategory('Independent Mechanics & Garages', this)" class="cb-chip">Mechanics & Garages</button>
+        <button type="button" onclick="filterCategory('Multi-Brand Workshops', this)" class="cb-chip">Multi-Brand Workshops</button>
+        <button type="button" onclick="filterCategory('Authorized Brand Service Centers', this)" class="cb-chip">Authorized Brand Centers</button>
+        <button type="button" onclick="filterCategory('Car Dealerships with Service Departments', this)" class="cb-chip">Dealership Service</button>
+        <button type="button" onclick="filterCategory('Spare-Parts Wholesalers & Retailers', this)" class="cb-chip">Parts Shops & Wholesalers</button>
+        <button type="button" onclick="filterCategory('OEM Parts Dealers', this)" class="cb-chip">OEM Parts Dealers</button>
+        <button type="button" onclick="filterCategory('Tyre & Wheel Service Centers', this)" class="cb-chip">Tyres & Alignment</button>
+        <button type="button" onclick="filterCategory('Battery Shops & Roadside Battery Assistance', this)" class="cb-chip">Battery & Roadside</button>
+        <button type="button" onclick="filterCategory('Car Electricians & Diagnostic Specialists', this)" class="cb-chip">Auto Electricians</button>
+        <button type="button" onclick="filterCategory('AC & Climate Control Specialists', this)" class="cb-chip">AC & Climate Control</button>
+        <button type="button" onclick="filterCategory('Denting, Painting & Accident Bodywork', this)" class="cb-chip">Bodywork & Paint</button>
+        <button type="button" onclick="filterCategory('Engine, Transmission & Clutch Specialists', this)" class="cb-chip">Engine & Gearbox</button>
+        <button type="button" onclick="filterCategory('Car Washing & Detailing Studios', this)" class="cb-chip">Car Wash & Detailing</button>
+        <button type="button" onclick="filterCategory('Windshield & Auto Glass Repair', this)" class="cb-chip">Auto Glass Repair</button>
+        <button type="button" onclick="filterCategory('Puncture Repair & Mobile Tyre Vans', this)" class="cb-chip">Puncture Repair</button>
+        <button type="button" onclick="filterCategory('24/7 Towing, Breakdown & Roadside Assistance', this)" class="cb-chip">24/7 Towing Recovery</button>
+        <button type="button" onclick="filterCategory('Vehicle Inspection & Pre-Purchase Certification', this)" class="cb-chip">Vehicle Inspection</button>
+        <button type="button" onclick="filterCategory('Key Replacement & Automotive Locksmiths', this)" class="cb-chip">Locksmith & Keys</button>
+        <button type="button" onclick="filterCategory('EV Service Centers & High-Voltage Specialists', this)" class="cb-chip">Hybrid & EV Centers</button>
+        <button type="button" onclick="filterCategory('Exhaust & Emissions Test Centers', this)" class="cb-chip">Exhaust & Emissions</button>
+        <button type="button" onclick="filterCategory('Wheel Alignment, Balancing & Suspension', this)" class="cb-chip">Wheel Alignment & Suspension</button>
       </div>
     </div>
 
@@ -252,7 +252,7 @@
       <div id="service-map"></div>
       <div class="map-controls-floating">
         <span>Click on any marker to view details & book</span>
-        <button onclick="recenterMap()" class="cb-btn cb-btn-secondary cb-btn-sm" style="padding: 2px 8px; font-size: 0.75rem;">Recenter</button>
+        <button type="button" onclick="recenterMap()" class="cb-btn cb-btn-secondary cb-btn-sm" style="padding: 2px 8px; font-size: 0.75rem;">Recenter</button>
       </div>
     </div>
 
@@ -277,7 +277,7 @@
     <div class="cb-modal" style="max-width: 520px;">
       <div class="cb-card-header">
         <h3 class="cb-card-title" id="quote-modal-title">Request Service Quote</h3>
-        <button onclick="closeQuoteModal()" style="background:none; border:none; color:var(--text-secondary); font-size:1.5rem; cursor:pointer;" aria-label="Close Modal">&times;</button>
+        <button type="button" onclick="closeQuoteModal()" style="background:none; border:none; color:var(--text-secondary); font-size:1.5rem; cursor:pointer;" aria-label="Close Modal">&times;</button>
       </div>
 
       <form id="quote-form" onsubmit="submitQuoteRequest(event)" style="margin-top: 1.25rem;">
@@ -620,7 +620,7 @@
             <div style="font-size: 0.8rem; font-weight: 700; color: #10b981; margin-bottom: 8px;">★ ${p.rating} (${p.reviews_count || 50} reviews) • ${p.distance_str || ''}</div>
             <div style="display: flex; gap: 6px;">
               <a href="${directionsUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 4px 10px; background: #00d2ff; color: #000; text-decoration: none; border-radius: 4px; font-size: 0.75rem; font-weight: 700;">Directions</a>
-              <button onclick="openQuoteModal('${escapeHtml(p.id)}', '${escapeHtml(p.name)}')" style="padding: 4px 10px; background: #111; color: #fff; border: none; border-radius: 4px; font-size: 0.75rem; font-weight: 700; cursor: pointer;">Request Quote</button>
+              <button type="button" onclick="openQuoteModal('${escapeHtml(p.id)}', '${escapeHtml(p.name)}')" style="padding: 4px 10px; background: #111; color: #fff; border: none; border-radius: 4px; font-size: 0.75rem; font-weight: 700; cursor: pointer;">Request Quote</button>
             </div>
           </div>
         `;
@@ -686,7 +686,7 @@
               <a href="${directionsUrl}" target="_blank" rel="noopener noreferrer" class="cb-btn cb-btn-secondary cb-btn-sm" style="flex: 1; text-align: center; text-decoration: none;">
                 🧭 Directions
               </a>
-              <button onclick="openQuoteModal('${escapeHtml(p.id)}', '${escapeHtml(p.name)}')" class="cb-btn cb-btn-primary cb-btn-sm" style="flex: 1;">
+              <button type="button" onclick="openQuoteModal('${escapeHtml(p.id)}', '${escapeHtml(p.name)}')" class="cb-btn cb-btn-primary cb-btn-sm" style="flex: 1;">
                 💬 Request Quote
               </button>
             </div>
