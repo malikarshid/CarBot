@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nearby Workshops, Mechanics & Emergency Services - CarBot</title>
   <link rel="stylesheet" href="/static/css/carbot-theme.css">
   <!-- Leaflet Interactive OpenStreetMap CSS -->
@@ -194,7 +194,7 @@
     <div class="cb-card" style="margin-bottom: 1.5rem; padding: 1.4rem;">
       <div style="display: flex; gap: 0.8rem; flex-wrap: wrap; align-items: center;">
         <div style="flex: 2; min-width: 260px; position: relative;">
-          <input type="text" id="ws-location-input" placeholder="Enter City, Locality, Address, or PIN code (e.g. New York, London, Mumbai)..." class="cb-input" onkeydown="if(event.key==='Enter') executeManualGeocode()">
+          <input type="text" id="ws-location-input" placeholder="Enter City, Locality, Address, or PIN code (e.g. New York, London, Mumbai)..." class="cb-input" aria-label="Search location by city, address or PIN code" onkeydown="if(event.key==='Enter') executeManualGeocode()">
         </div>
         <button onclick="executeManualGeocode()" class="cb-btn cb-btn-secondary" id="btn-geocode">
           🔍 Search Area
@@ -285,19 +285,19 @@
         <input type="hidden" id="quote-provider-name">
 
         <div style="margin-bottom: 1rem;">
-          <label style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Provider</label>
+          <label for="quote-provider-display" style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Provider</label>
           <input type="text" id="quote-provider-display" class="cb-input" readonly style="background: rgba(255,255,255,0.05);">
         </div>
 
         <div style="margin-bottom: 1rem;">
-          <label style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Vehicle Make, Model & Year *</label>
+          <label for="quote-vehicle-input" style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Vehicle Make, Model & Year *</label>
           <input type="text" id="quote-vehicle-input" class="cb-input" placeholder="e.g. 2022 Honda Civic 1.5L Turbo" required>
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 1rem;">
           <div>
-            <label style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Service Category</label>
-            <select id="quote-service-category" class="cb-input">
+            <label for="quote-service-category" style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Service Category</label>
+            <select id="quote-service-category" class="cb-input" aria-label="Service Category">
               <option value="General Maintenance">General Maintenance</option>
               <option value="Brake Repair & Overhaul">Brake Repair</option>
               <option value="AC & Climate Control">AC & Heating</option>
@@ -309,29 +309,29 @@
             </select>
           </div>
           <div>
-            <label style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Preferred Date</label>
-            <input type="date" id="quote-preferred-date" class="cb-input">
+            <label for="quote-preferred-date" style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Preferred Date</label>
+            <input type="date" id="quote-preferred-date" class="cb-input" aria-label="Preferred Date">
           </div>
         </div>
 
         <div style="margin-bottom: 1rem;">
-          <label style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Symptoms / Required Work *</label>
+          <label for="quote-description-input" style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Symptoms / Required Work *</label>
           <textarea id="quote-description-input" class="cb-input" rows="3" placeholder="Describe symptoms (e.g. grinding noise while braking, check engine light, fluid leak)..." required></textarea>
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 1rem;">
           <div>
-            <label style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Your Name *</label>
+            <label for="quote-contact-name" style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Your Name *</label>
             <input type="text" id="quote-contact-name" class="cb-input" placeholder="Full Name" required>
           </div>
           <div>
-            <label style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Phone Number *</label>
+            <label for="quote-contact-phone" style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Phone Number *</label>
             <input type="tel" id="quote-contact-phone" class="cb-input" placeholder="+1 (555) 000-0000" required>
           </div>
         </div>
 
         <div style="margin-bottom: 1.2rem;">
-          <label style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Email Address</label>
+          <label for="quote-contact-email" style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Email Address</label>
           <input type="email" id="quote-contact-email" class="cb-input" placeholder="your-email@example.com">
         </div>
 
@@ -365,7 +365,7 @@
       </div>
     </div>
     <div class="cb-footer-bottom">
-      <p>&copy; 2026 CarBot Platform. Maintained & engineered by Arshid Ahmad Malik. Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" style="color:var(--accent-cyan);">OpenStreetMap</a> contributors.</p>
+      <p>&copy; 2026 CarBot Platform. Maintained & engineered by Arshid Ahmad Malik. Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" style="color:var(--accent-cyan);">OpenStreetMap</a> contributors.</p>
     </div>
   </footer>
 
@@ -619,7 +619,7 @@
             <div style="font-size: 0.8rem; color: #555; margin-bottom: 6px;">📍 ${escapeHtml(p.address)}, ${escapeHtml(p.city)}</div>
             <div style="font-size: 0.8rem; font-weight: 700; color: #10b981; margin-bottom: 8px;">★ ${p.rating} (${p.reviews_count || 50} reviews) • ${p.distance_str || ''}</div>
             <div style="display: flex; gap: 6px;">
-              <a href="${directionsUrl}" target="_blank" style="display: inline-block; padding: 4px 10px; background: #00d2ff; color: #000; text-decoration: none; border-radius: 4px; font-size: 0.75rem; font-weight: 700;">Directions</a>
+              <a href="${directionsUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 4px 10px; background: #00d2ff; color: #000; text-decoration: none; border-radius: 4px; font-size: 0.75rem; font-weight: 700;">Directions</a>
               <button onclick="openQuoteModal('${escapeHtml(p.id)}', '${escapeHtml(p.name)}')" style="padding: 4px 10px; background: #111; color: #fff; border: none; border-radius: 4px; font-size: 0.75rem; font-weight: 700; cursor: pointer;">Request Quote</button>
             </div>
           </div>
@@ -683,7 +683,7 @@
             </div>
 
             <div style="display: flex; gap: 0.6rem; margin-top: 1.2rem; border-top: 1px solid var(--border-subtle); padding-top: 0.8rem;">
-              <a href="${directionsUrl}" target="_blank" class="cb-btn cb-btn-secondary cb-btn-sm" style="flex: 1; text-align: center; text-decoration: none;">
+              <a href="${directionsUrl}" target="_blank" rel="noopener noreferrer" class="cb-btn cb-btn-secondary cb-btn-sm" style="flex: 1; text-align: center; text-decoration: none;">
                 🧭 Directions
               </a>
               <button onclick="openQuoteModal('${escapeHtml(p.id)}', '${escapeHtml(p.name)}')" class="cb-btn cb-btn-primary cb-btn-sm" style="flex: 1;">
