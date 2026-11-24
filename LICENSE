@@ -1,12 +1,14 @@
 CarBot Platform Software License
-Copyright (c) 2025–2026 Arshid Ahmad Malik (Original Architect & Developer) and Project Contributors.
+Copyright (c) 2025–2026 Original Project Contributors and Arshid Ahmad Malik (Current Maintainer).
 All Rights Reserved.
+
+The original project foundation was created by the original rights holder. The current version (2.2.0) has been modified, audited, refactored, and maintained by Arshid Ahmad Malik.
 
 Permission is hereby granted to any person obtaining a copy of this software and associated documentation files (the "Software") to use, run, study, adapt, and modify the Software for educational, demonstration, and personal evaluation purposes, subject to the following conditions:
 
 1. Attribution & Notices: The above copyright notice, this permission notice, and the third-party acknowledgements in THIRD_PARTY_NOTICES.md must be included in all copies or substantial portions of the Software.
 
-2. Original Author Recognition: All downstream forks, mirrors, and public repository distributions must visibly credit Arshid Ahmad Malik as the original platform architect and developer in the primary documentation (README.md).
+2. Original Author Recognition: All downstream forks, mirrors, and public repository distributions must visibly credit the original project contributors and current maintainer Arshid Ahmad Malik in primary documentation (README.md).
 
 3. Trademark & Branding: The name "CarBot" and associated brand identifiers may not be used to endorse or promote derivative commercial products without specific prior written authorization.
 

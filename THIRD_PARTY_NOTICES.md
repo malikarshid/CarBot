@@ -6,12 +6,14 @@ This document outlines the original authorship, intellectual property attributio
 
 ## 1. Original Platform Authorship & Baseline Codebase
 
-- **Original Creator & Architect:** **Arshid Ahmad Malik** (`malikarshid01430@gmail.com`)
-- **Original Copyright:** &copy; 2025–2026 Arshid Ahmad Malik. All Rights Reserved.
-- **Original Baseline Repository:** `C:\Project\Carbot_Main_PreAudit_Backup` (Commit `538f704e1af72b404b68ca1b188b0a9eb333a4fc`)
+- **Original Foundation:** Developed by the original rights holder / upstream author.
+- **Current Maintainer:** **Arshid Ahmad Malik** (`malikarshid01430@gmail.com`).
+- **Copyright:** &copy; 2025–2026 Original Project Contributors and Arshid Ahmad Malik. All Rights Reserved.
+- **Original Baseline Repository:** `C:\Project\Carbot_Main_PreAudit_Backup` (Commit `538f704e1af72b404b68ca1b188b0a9eb333a4fc`).
 - **Attribution Policy:**
-  - The architectural foundation, initial machine learning models (`models/engine_health_model.h5`, `models/chatbot_model.h5`), core UI layouts, and domain workflows originate from Arshid Ahmad Malik.
-  - Any independent fork, downstream publication, or re-hosted repository must preserve visible attribution to Arshid Ahmad Malik as the original platform architect in `README.md`, `LICENSE`, and code headers.
+  - The baseline architectural structure, initial machine learning model files (`models/engine_health_model.h5`, `models/chatbot_model.h5`), core UI layouts, and domain workflows were adapted from the original project foundation.
+  - The current version (2.2.0) has been modified, audited, refactored, hardened, and maintained by Arshid Ahmad Malik.
+  - Any independent fork, downstream publication, or re-hosted repository must preserve visible attribution to both the original project contributors and current maintainer Arshid Ahmad Malik in `README.md`, `LICENSE`, and code headers.
   - No downstream publisher may claim exclusive initial authorship or strip original copyright notices from the baseline code.
 
 ---
@@ -27,7 +29,7 @@ This document outlines the original authorship, intellectual property attributio
 - **Notice:** Data is provided under the Open Database License. Map tiles are provided under CC-BY-SA 2.0.
 - **Compliance in Code:**
   - `services/geospatial_service.py` provides custom User-Agent headers, implements request caching (5-minute TTL), respects rate limits (1 req/sec), and includes fallback directory data when external APIs throttle.
-  - Interactive map in `workshop.html` and `index.html` renders explicit OSM tile attribution.
+  - Interactive maps in `workshop.html` and `index.html` render explicit OSM tile attribution.
 
 ---
 
@@ -38,40 +40,12 @@ This document outlines the original authorship, intellectual property attributio
 - **Version:** 1.9.4 (via unpkg CDN)
 - **Copyright:** &copy; 2010–2023 Vladimir Agafonkin, &copy; 2010–2011 CloudMade
 - **License:** BSD 2-Clause License
-- **License Notice:**
-  ```text
-  Redistribution and use in source and binary forms, with or without modification, are
-  permitted provided that the following conditions are met:
-
-     1. Redistributions of source code must retain the above copyright notice, this list of
-        conditions and the following disclaimer.
-
-     2. Redistributions in binary form must reproduce the above copyright notice, this list
-        of conditions and the following disclaimer in the documentation and/or other materials
-        provided with the distribution.
-
-  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY
-  EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
-  MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
-  ```
 
 ### Three.js
 - **Component:** 3D Vehicle & Engine Visualization (`static/js/carbot-3d.js`)
 - **Version:** r128 (via cdnjs)
 - **Copyright:** &copy; 2010–2026 Three.js authors (Ricardo Cabello / mrdoob)
 - **License:** MIT License
-- **License Notice:**
-  ```text
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to deal
-  in the Software without restriction, including without limitation the rights
-  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-  copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-  ```
 
 ---
 
@@ -105,6 +79,7 @@ This document outlines the original authorship, intellectual property attributio
 
 ## 6. Permissions & Downstream Licensing Summary
 
-1. **Original Code Rights:** Original code remains copyrighted by **Arshid Ahmad Malik**.
-2. **Attribution Requirement:** Any publication under an independent account must visibly retain Arshid Ahmad Malik as original author in `README.md` and `THIRD_PARTY_NOTICES.md`.
-3. **No Warranty:** All third-party libraries and platform components are provided "AS IS", without warranties or liabilities of any kind.
+1. **Original Code Rights:** Baseline code foundation originated from the original developer and rights holder.
+2. **Current Maintenance:** Modified and maintained by Arshid Ahmad Malik.
+3. **Attribution Requirement:** Any publication under an independent account must visibly credit the original foundation and current maintainer in `README.md` and `THIRD_PARTY_NOTICES.md`.
+4. **No Warranty:** All third-party libraries and platform components are provided "AS IS", without warranties or liabilities of any kind.

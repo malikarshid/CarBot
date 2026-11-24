@@ -1,39 +1,41 @@
-# CarBot - Smart Automotive Assistant & Marketplace
+# CarBot - Smart Automotive Assistant & Demonstration Marketplace
 
-**Original Architect & Platform Developer:** Arshid Ahmad Malik (`malikarshid01430@gmail.com`)  
-**Version:** 2.2.0 (Release Candidate)  
+**Current Maintainer & Engineer:** Arshid Ahmad Malik (`malikarshid01430@gmail.com`)  
+**Project Foundation:** Modified and maintained by Arshid Ahmad Malik based on original project foundations developed by the original rights holder.  
+**Version:** 2.2.0 (Release Candidate 1)  
 **Technology Stack:** Python 3.10+, Flask, SQLite 3, HTML5, CSS3, JavaScript (ES6+), Leaflet.js, Three.js  
-**Test Suite Status:** 56/56 Tests Passing (100% Pass Rate)  
+**Automated Test Suite:** 56/56 Tests Passing (100% Pass Rate in isolated test suite)  
 **License:** CarBot Platform Software License (See [LICENSE](file:///c:/Project/Carbot_Main/LICENSE) & [THIRD_PARTY_NOTICES.md](file:///c:/Project/Carbot_Main/THIRD_PARTY_NOTICES.md))  
 
 ---
 
 ## 1. Executive Summary
 
-CarBot is an end-to-end smart automotive engineering and marketplace platform. It combines predictive vehicle health diagnostics, digital fleet management, a 15-category spare parts marketplace with compatibility fitment verification, multi-seller offer comparisons, interactive workshop and emergency service mapping across 19 automotive specialties, transparent repair cost estimation, and quote request workflows.
+CarBot is an automotive management, diagnostic, and demonstration marketplace platform. It combines automotive telemetry evaluation, digital fleet management, a 15-category spare parts catalog with compatibility verification, multi-seller offer comparisons, interactive workshop and emergency service mapping across 19 specialties, transparent repair cost estimation, and quote request workflows.
 
-Originally architected and developed by **Arshid Ahmad Malik**, CarBot version 2.2.0 represents a fully audited, security-hardened, and independently verified release candidate.
+The application foundation originated from an upstream development baseline and has been substantially modified, audited, refactored, and maintained by **Arshid Ahmad Malik** for release 2.2.0.
 
 ---
 
-## 2. Key Modules & Functional Overview
+## 2. Modules & Tested Functionality
 
-### 2.1 Predictive Engine Health Telemetry
+### 2.1 Engine Health Telemetry & Diagnostics
 - Evaluates real-time engine vitals: Engine RPM, Coolant Temperature, Oil Level, and Vehicle Mileage.
-- Operates a dual-inference pipeline: TensorFlow neural network (`models/engine_health_model.h5`) when loaded, transitioning seamlessly to calibrated mechanical physics heuristics when running in lightweight environments.
-- Outputs diagnostic status (`Good`, `Warning`, `Danger`), factor breakdown, compound risk warnings, and actionable recommendations.
+- Dual-inference pipeline: Attempts neural network inference via model files (`models/engine_health_model.h5`), transitioning seamlessly to calibrated mechanical physics heuristics when running in lightweight environments without TensorFlow.
+- Outputs diagnostic status (`Good`, `Warning`, `Danger`), factor breakdown, compound risk warnings, and actionable maintenance guidance.
 
 ### 2.2 Digital Vehicle Garage & Service History
-- Persistent multi-car fleet management backed by SQLite.
-- Tracks vehicle specifications (Make, Model, Year, Engine, Color, Plate, Notes).
-- Enforces strict user isolation: registered user vehicles cannot be viewed, altered, or deleted by unauthorized sessions or guest users.
-- Digital service book allows logging, reviewing, updating, and deleting maintenance entries (`PUT` and `DELETE` supported).
+- Multi-car garage management backed by an SQLite database.
+- Tracks vehicle specifications: Make, Model, Year, Engine, Color, License Plate, and Notes.
+- Enforces user isolation: registered user vehicles and maintenance history records cannot be viewed, altered, or deleted by unauthorized sessions or guest users.
+- Digital service book supports logging, viewing, updating (`PUT`), and deleting (`DELETE`) maintenance records.
 
-### 2.3 Automotive Spare-Parts Marketplace & Price Comparison
+### 2.3 Demonstration Spare-Parts Marketplace & Price Comparison
 - 15 automotive categories: Engine, Braking, Suspension & Steering, Electrical, Cooling, Transmission, Fuel & Air, HVAC, Body, Interior, Tyres & Wheels, Exhaust & Emissions, Lubricants & Maintenance, Accessories, and EV Components.
-- Multi-seller offer evaluation computing true total payable cost: Total = Product Price + Delivery Fee + Applicable Tax.
-- Sorting by lowest total cost, best value score, OEM genuine status, and fastest delivery.
-- Demonstration records are transparently identified as benchmark catalog entries.
+- Multi-seller offer evaluation computing true total payable cost:
+  $$\text{Total Payable} = \text{Product Price} + \text{Delivery Fee} + \text{Applicable Tax}$$
+- Alternative sorting by lowest total cost, value score, OEM genuine status, and fastest delivery.
+- **Demonstration Notice:** Marketplace listings and seller offers are demonstration records and benchmark catalog entries; they do not represent live commercial vendor inventory.
 
 ### 2.4 Vehicle Compatibility & Fitment Workflow
 - Compatibility engine verifying make, model, model year, and engine specifications.
@@ -49,14 +51,16 @@ Originally architected and developed by **Arshid Ahmad Malik**, CarBot version 2
 - Proximity calculations via the Haversine formula with radius filtering (2 km, 5 km, 10 km, 25 km, 50 km).
 - 19 automotive specialties: independent mechanics, brand dealerships, towing recovery, battery specialists, EV centers, tire vans, and inspection hubs.
 - Interactive Leaflet.js map with custom categorized markers and one-click turn-by-turn navigation.
+- **Provider Labeling:** Clearly distinguishes live OpenStreetMap search results from demonstration benchmark directory listings.
 
 ### 2.6 Transparent Repair Cost Estimator
 - Itemized benchmark cost calculations covering parts, certified labor hours, consumables, diagnostic fees, regional taxes, and +/-15% uncertainty intervals.
 - Luxury and powertrain complexity scaling for European luxury marques and high-voltage EVs.
+- Clearly identified as indicative benchmark estimates rather than binding repair quotations.
 
 ### 2.7 Automotive AI Chatbot
-- Contextual expert engine analyzing natural language inquiries, OBD-II diagnostic trouble codes (e.g., P0300, P0420, P0171), overheating emergency instructions, fluid viscosity specifications, and repair estimates.
-- Built-in domain expert fallback operating independently without external API keys.
+- Contextual assistant analyzing natural language inquiries, OBD-II diagnostic trouble codes (e.g., P0300, P0420, P0171), overheating emergency instructions, fluid viscosity specifications, and repair estimates.
+- Built-in heuristic rule-based expert engine operating independently without external API keys.
 
 ### 2.8 System Performance Telemetry
 - Live monitoring at `/performance` providing endpoint hit counters, latency percentiles, error rates, database health pings, and automated test suite statistics.
@@ -78,7 +82,7 @@ Originally architected and developed by **Arshid Ahmad Malik**, CarBot version 2
 - Python 3.10 or newer (`python --version`)
 - Git (`git --version`)
 
-### Step 1: Clone and Navigate to Workspace
+### Step 1: Navigate to Workspace
 ```powershell
 cd C:\Project\Carbot_Main
 ```
@@ -119,38 +123,10 @@ Access the application at `http://127.0.0.1:5000/`.
 
 ---
 
-## 5. REST API Overview
+## 5. Security Architecture & Known Limitations
 
-| Route | Method | Description |
-| :--- | :--- | :--- |
-| `/api/health` | GET | System health, version, database connectivity |
-| `/api/performance` | GET | Performance telemetry and request metrics |
-| `/api/auth/register` | POST | User registration with rate limiting (15 req/min) |
-| `/api/auth/login` | POST | User authentication with rate limiting (15 req/min) |
-| `/api/auth/logout` | POST | Terminate active session |
-| `/api/auth/me` | GET | Current session profile |
-| `/api/cars` | GET / POST | List user vehicles / Add new vehicle |
-| `/api/cars/<id>` | GET / PUT / DELETE | Vehicle detail, update, delete |
-| `/api/predict-engine-health` | POST | Engine diagnostic telemetry evaluation |
-| `/api/chatbot` | POST | Automotive expert chat processing |
-| `/api/products` | GET | Spare parts catalog with filters |
-| `/api/products/<id>` | GET | Single product details |
-| `/api/parts/<id>/offers` | GET | Multi-seller price comparison & totals |
-| `/api/vehicle-compatibility/check` | GET | Fitment verification badge query |
-| `/api/workshops` | GET | Nearby workshop discovery via coordinates |
-| `/api/geocode` | GET | Forward geocoding via OpenStreetMap |
-| `/api/reverse-geocode` | GET | Reverse coordinate geocoding |
-| `/api/repair-jobs` | GET | Repair procedure benchmark catalog |
-| `/api/repair-estimate` | POST | Itemized repair cost estimation |
-| `/api/service-requests` | GET / POST | User quote requests listing / submission |
-| `/api/service-history/<car_id>` | GET | Authorized vehicle maintenance logs |
-| `/api/service-history/<rec_id>` | PUT / DELETE | Update / delete maintenance log |
-
----
-
-## 6. Security Posture
-
-- **Rate Limiting:** Sliding-window rate limiter (15 requests/min per IP) on `/api/auth/login` and `/api/auth/register` returning HTTP 429 upon excess attempts.
+- **Authentication Rate Limiting:** In-memory sliding-window rate limiter (15 requests/min per IP) on `/api/auth/login` and `/api/auth/register`.  
+  *Known Limitation:* Because rate limiting is in-memory per Python process, in a multi-worker production Gunicorn deployment each worker maintains its own dictionary. For distributed high-concurrency production deployments, an external shared cache backend (Redis/Memcached) or an upstream reverse proxy (Nginx `limit_req`) is required.
 - **IDOR Protection:** Strict ownership verification across vehicles, service history, and quote requests.
 - **SQL Injection Defense:** Positional parameterized statements (`?`) across all queries.
 - **Session Security:** `HttpOnly=True`, `SameSite=Lax`, and `SESSION_COOKIE_SECURE` support.
@@ -159,7 +135,7 @@ Access the application at `http://127.0.0.1:5000/`.
 
 ---
 
-## 7. Documentation Index
+## 6. Documentation Index
 
 - [CARBOT_ARCHITECTURE.md](file:///c:/Project/Carbot_Main/CARBOT_ARCHITECTURE.md) – End-to-end architecture and pipeline maps
 - [CARBOT_API_REFERENCE.md](file:///c:/Project/Carbot_Main/CARBOT_API_REFERENCE.md) – Full REST API reference
@@ -177,10 +153,11 @@ Access the application at `http://127.0.0.1:5000/`.
 
 ---
 
-## 8. License & Attribution
+## 7. License & Attribution
 
-- **Original Creator & Architect:** **Arshid Ahmad Malik** (`malikarshid01430@gmail.com`)
-- **Copyright:** &copy; 2025–2026 Arshid Ahmad Malik. All Rights Reserved.
+- **Project Foundation:** Original project developed by the original rights holder.
+- **Current Maintainer:** Modified, audited, and maintained by **Arshid Ahmad Malik** (`malikarshid01430@gmail.com`).
+- **Copyright:** &copy; 2025–2026 Original Project Contributors and Arshid Ahmad Malik. All Rights Reserved.
 - **License Model:** CarBot Platform Software License. See [LICENSE](file:///c:/Project/Carbot_Main/LICENSE) for permitted personal, educational, and evaluation terms.
 - **Third-Party Attributions:**
   - Map data: &copy; [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL)
