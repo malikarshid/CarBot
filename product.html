@@ -236,7 +236,7 @@
 
     <!-- ==================== 15 CATEGORY TABS ==================== -->
     <div class="cat-scroll-container" id="category-filter-pills" role="tablist" aria-label="Parts Categories">
-      <button onclick="setCategory('all', this)" class="cb-chip active">All Categories (16)</button>
+      <button onclick="setCategory('all', this)" class="cb-chip active" id="chip-cat-all">All Categories</button>
       <button onclick="setCategory('Braking', this)" class="cb-chip">Braking</button>
       <button onclick="setCategory('Engine', this)" class="cb-chip">Engine</button>
       <button onclick="setCategory('Suspension & Steering', this)" class="cb-chip">Suspension & Steering</button>
@@ -269,7 +269,7 @@
         </select>
 
         <span style="font-size: 0.85rem; color: var(--text-secondary);" id="parts-count-label">
-          Showing 16 parts
+          Loading parts...
         </span>
       </div>
     </div>
@@ -321,7 +321,7 @@
       <!-- Sorting Bar Inside Modal -->
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
         <span style="font-size: 0.82rem; color: var(--text-secondary);" id="pcm-offers-count">
-          Comparing 3 verified seller offers
+          Comparing verified seller offers
         </span>
         <div style="display: flex; gap: 0.5rem; align-items: center;">
           <label style="font-size: 0.78rem; color: var(--text-muted);">Sort Offers:</label>
@@ -371,7 +371,7 @@
         <button onclick="closeProductModal()" style="background:none; border:none; color:var(--text-secondary); font-size:1.5rem; cursor:pointer;" aria-label="Close Modal">&times;</button>
       </div>
       <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 1.5rem; margin-top: 1.25rem;">
-        <img id="pm-img" src="" alt="" style="width: 100%; border-radius: 8px; object-fit: cover; border: 1px solid var(--border-subtle); max-height: 240px;">
+        <img id="pm-img" src="/static/img/engine.jpeg" alt="" style="width: 100%; border-radius: 8px; object-fit: cover; border: 1px solid var(--border-subtle); max-height: 240px;">
         <div>
           <div style="font-size: 0.8rem; color: var(--accent-cyan); font-weight: 700; text-transform: uppercase;" id="pm-category"></div>
           <h2 style="font-size: 1.2rem; margin: 0.25rem 0 0.5rem 0;" id="pm-name"></h2>
@@ -448,7 +448,7 @@
         <span class="cb-brand-icon">🚗</span>
         <span class="cb-brand-text">CarBot</span>
         <p>Smart Automotive Assistant & Real-Time Spare Parts Ecosystem</p>
-        <p class="cb-owner-text">Project Owner: <strong>Arshid Ahmad Malik</strong></p>
+        <p class="cb-owner-text">Project Maintainer: <strong>Arshid Ahmad Malik</strong></p>
       </div>
       <div class="cb-footer-links">
         <a href="/">Home</a>
@@ -461,7 +461,7 @@
       </div>
     </div>
     <div class="cb-footer-bottom">
-      <p>&copy; 2026 CarBot Platform. Built & engineered by Arshid Ahmad Malik. Multi-seller catalogue data refreshed continuously.</p>
+      <p>&copy; 2026 CarBot Platform. Maintained & engineered by Arshid Ahmad Malik. Multi-seller catalogue data refreshed continuously.</p>
     </div>
   </footer>
 
@@ -530,7 +530,7 @@
             base_price: p.price,
             price_inr: p.price_inr || Math.round(p.price * 83),
             description: p.description,
-            image_url: p.image,
+            image_url: p.image || '/static/img/engine.jpeg',
             oem_part_number: 'N/A',
             warranty: '1 Year Warranty',
             in_stock: true,
@@ -697,8 +697,6 @@
       document.querySelectorAll('#category-filter-pills .cb-chip').forEach(b => b.classList.remove('active'));
       if (btn) {
         btn.classList.add('active');
-      } else if (window.event && window.event.target) {
-        window.event.target.classList.add('active');
       }
       filterParts();
     }
@@ -884,7 +882,7 @@
               <div style="font-size: 0.72rem; color: var(--text-muted);">${off.delivery_eta_days || 2} business days</div>
             </td>
             <td>
-              <button onclick='addOfferToCart(${JSON.stringify(off).replace(/'/g, "&#39;")})'
+              <button onclick="addOfferToCart('${off.id}')"
                       class="cb-btn ${isLowest ? 'cb-btn-primary' : 'cb-btn-secondary'} cb-btn-sm"
                       style="font-size: 0.78rem; font-weight: 700;">
                 Select Offer
@@ -918,17 +916,22 @@
       renderOffers(sorted, sorted[0]);
     }
 
-    function addOfferToCart(offer) {
+    function addOfferToCart(offerId) {
       if (!currentComparingPart) return;
+      const offer = currentPartOffers.find(o => o.id === offerId);
+      if (!offer) return;
+
       const cartItem = {
         id: `${currentComparingPart.id}-${offer.id}`,
         name: `${currentComparingPart.name} (${offer.condition})`,
         price: offer.total_cost,
-        image: currentComparingPart.image_url || currentComparingPart.image || '/static/images/parts/placeholder.jpg',
+        image: currentComparingPart.image_url || currentComparingPart.image || '/static/img/engine.jpeg',
         seller: offer.seller_name,
         quantity: 1
       };
-      window.CarBot.addToCart(cartItem);
+      if (window.CarBot && window.CarBot.addToCart) {
+        window.CarBot.addToCart(cartItem);
+      }
       closeCompareModal();
     }
 
@@ -941,7 +944,7 @@
       const p = allParts.find(item => item.id === partId);
       if (!p) return;
 
-      document.getElementById('pm-img').src = p.image_url || p.image || '/static/images/parts/placeholder.jpg';
+      document.getElementById('pm-img').src = p.image_url || p.image || '/static/img/engine.jpeg';
       document.getElementById('pm-img').alt = p.name;
       document.getElementById('pm-category').textContent = p.category;
       document.getElementById('pm-name').textContent = p.name;
@@ -982,7 +985,24 @@
       document.getElementById('product-modal-overlay').classList.remove('open');
     }
 
-    document.addEventListener('DOMContentLoaded', loadParts);
+    // Close modals on backdrop click
+    document.addEventListener('DOMContentLoaded', () => {
+      loadParts();
+
+      const compModal = document.getElementById('price-compare-modal-overlay');
+      if (compModal) {
+        compModal.addEventListener('click', (e) => {
+          if (e.target === compModal) closeCompareModal();
+        });
+      }
+
+      const prodModal = document.getElementById('product-modal-overlay');
+      if (prodModal) {
+        prodModal.addEventListener('click', (e) => {
+          if (e.target === prodModal) closeProductModal();
+        });
+      }
+    });
   </script>
 </body>
 </html>

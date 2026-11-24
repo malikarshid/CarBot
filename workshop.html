@@ -224,9 +224,11 @@
       <div class="category-pills-scroll" id="category-pills-container">
         <button onclick="filterCategory('All', this)" class="cb-chip active">All Services</button>
         <button onclick="filterCategory('Independent Mechanics & Garages', this)" class="cb-chip">Mechanics & Garages</button>
+        <button onclick="filterCategory('Multi-Brand Workshops', this)" class="cb-chip">Multi-Brand Workshops</button>
         <button onclick="filterCategory('Authorized Brand Service Centers', this)" class="cb-chip">Authorized Brand Centers</button>
         <button onclick="filterCategory('Car Dealerships with Service Departments', this)" class="cb-chip">Dealership Service</button>
         <button onclick="filterCategory('Spare-Parts Wholesalers & Retailers', this)" class="cb-chip">Parts Shops & Wholesalers</button>
+        <button onclick="filterCategory('OEM Parts Dealers', this)" class="cb-chip">OEM Parts Dealers</button>
         <button onclick="filterCategory('Tyre & Wheel Service Centers', this)" class="cb-chip">Tyres & Alignment</button>
         <button onclick="filterCategory('Battery Shops & Roadside Battery Assistance', this)" class="cb-chip">Battery & Roadside</button>
         <button onclick="filterCategory('Car Electricians & Diagnostic Specialists', this)" class="cb-chip">Auto Electricians</button>
@@ -234,9 +236,11 @@
         <button onclick="filterCategory('Denting, Painting & Accident Bodywork', this)" class="cb-chip">Bodywork & Paint</button>
         <button onclick="filterCategory('Engine, Transmission & Clutch Specialists', this)" class="cb-chip">Engine & Gearbox</button>
         <button onclick="filterCategory('Car Washing & Detailing Studios', this)" class="cb-chip">Car Wash & Detailing</button>
+        <button onclick="filterCategory('Windshield & Auto Glass Repair', this)" class="cb-chip">Auto Glass Repair</button>
         <button onclick="filterCategory('Puncture Repair & Mobile Tyre Vans', this)" class="cb-chip">Puncture Repair</button>
         <button onclick="filterCategory('24/7 Towing, Breakdown & Roadside Assistance', this)" class="cb-chip">24/7 Towing Recovery</button>
         <button onclick="filterCategory('Vehicle Inspection & Pre-Purchase Certification', this)" class="cb-chip">Vehicle Inspection</button>
+        <button onclick="filterCategory('Key Replacement & Automotive Locksmiths', this)" class="cb-chip">Locksmith & Keys</button>
         <button onclick="filterCategory('EV Service Centers & High-Voltage Specialists', this)" class="cb-chip">Hybrid & EV Centers</button>
       </div>
     </div>
@@ -271,7 +275,7 @@
     <div class="cb-modal" style="max-width: 520px;">
       <div class="cb-card-header">
         <h3 class="cb-card-title" id="quote-modal-title">Request Service Quote</h3>
-        <button onclick="closeQuoteModal()" style="background:none; border:none; color:var(--text-secondary); font-size:1.5rem; cursor:pointer;">&times;</button>
+        <button onclick="closeQuoteModal()" style="background:none; border:none; color:var(--text-secondary); font-size:1.5rem; cursor:pointer;" aria-label="Close Modal">&times;</button>
       </div>
 
       <form id="quote-form" onsubmit="submitQuoteRequest(event)" style="margin-top: 1.25rem;">
@@ -313,7 +317,7 @@
           <textarea id="quote-description-input" class="cb-input" rows="3" placeholder="Describe symptoms (e.g. grinding noise while braking, check engine light, fluid leak)..." required></textarea>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 1.2rem;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 1rem;">
           <div>
             <label style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Your Name *</label>
             <input type="text" id="quote-contact-name" class="cb-input" placeholder="Full Name" required>
@@ -322,6 +326,11 @@
             <label style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Phone Number *</label>
             <input type="tel" id="quote-contact-phone" class="cb-input" placeholder="+1 (555) 000-0000" required>
           </div>
+        </div>
+
+        <div style="margin-bottom: 1.2rem;">
+          <label style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Email Address</label>
+          <input type="email" id="quote-contact-email" class="cb-input" placeholder="your-email@example.com">
         </div>
 
         <div id="quote-submit-alert" style="display:none; padding: 0.75rem; border-radius: 6px; font-size: 0.85rem; margin-bottom: 1rem;"></div>
@@ -341,7 +350,7 @@
         <span class="cb-brand-icon">🚗</span>
         <span class="cb-brand-text">CarBot</span>
         <p>Smart Automotive Assistant & Real-Time Service Marketplace</p>
-        <p class="cb-owner-text">Project Owner: <strong>Arshid Ahmad Malik</strong></p>
+        <p class="cb-owner-text">Project Maintainer: <strong>Arshid Ahmad Malik</strong></p>
       </div>
       <div class="cb-footer-links">
         <a href="/">Home</a>
@@ -354,7 +363,7 @@
       </div>
     </div>
     <div class="cb-footer-bottom">
-      <p>&copy; 2026 CarBot Platform. Developed by Arshid Ahmad Malik. Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" style="color:var(--accent-cyan);">OpenStreetMap</a> contributors.</p>
+      <p>&copy; 2026 CarBot Platform. Maintained & engineered by Arshid Ahmad Malik. Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" style="color:var(--accent-cyan);">OpenStreetMap</a> contributors.</p>
     </div>
   </footer>
 
@@ -374,34 +383,47 @@
     let userCircleLayer = null;
     let activeProviders = [];
 
-    // Initialize Map
+    // Initialize Map with offline safety guard
     function initMap() {
       if (map) return;
-      map = L.map('service-map').setView([currentLat, currentLng], 12);
+      if (typeof L === 'undefined') {
+        console.warn("Leaflet library not loaded or offline. Disabling map canvas.");
+        const mapEl = document.getElementById('service-map');
+        if (mapEl) {
+          mapEl.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-secondary);"><p>Map visualizer offline. Directory provider listings remain active below.</p></div>';
+        }
+        return;
+      }
 
-      // OpenStreetMap Tiles
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        maxZoom: 19
-      }).addTo(map);
+      try {
+        map = L.map('service-map').setView([currentLat, currentLng], 12);
 
-      markersLayer = L.layerGroup().addTo(map);
+        // OpenStreetMap Tiles
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+          maxZoom: 19
+        }).addTo(map);
 
-      // Add user position circle
-      drawUserRadiusCircle();
+        markersLayer = L.layerGroup().addTo(map);
 
-      // Click to adjust location
-      map.on('click', (e) => {
-        currentLat = e.latlng.lat;
-        currentLng = e.latlng.lng;
-        document.getElementById('current-location-status').textContent = `Location: ${currentLat.toFixed(3)}, ${currentLng.toFixed(3)}`;
+        // Add user position circle
         drawUserRadiusCircle();
-        loadProviders();
-      });
+
+        // Click to adjust location
+        map.on('click', (e) => {
+          currentLat = e.latlng.lat;
+          currentLng = e.latlng.lng;
+          document.getElementById('current-location-status').textContent = `Location: ${currentLat.toFixed(3)}, ${currentLng.toFixed(3)}`;
+          drawUserRadiusCircle();
+          loadProviders();
+        });
+      } catch (err) {
+        console.error("Map initialization exception:", err);
+      }
     }
 
     function drawUserRadiusCircle() {
-      if (!map) return;
+      if (!map || typeof L === 'undefined') return;
       if (userCircleLayer) map.removeLayer(userCircleLayer);
 
       userCircleLayer = L.circle([currentLat, currentLng], {
@@ -553,7 +575,7 @@
     }
 
     function renderMapMarkers(providers) {
-      if (!markersLayer) return;
+      if (!markersLayer || typeof L === 'undefined') return;
       markersLayer.clearLayers();
 
       providers.forEach(p => {
@@ -623,7 +645,6 @@
         const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
         const specialties = p.specialties || [];
         const sourceBadge = p.source && p.source.includes('Live') ? '⚡ OSM Live' : 'Benchmark Directory';
-        const isVerified = p.verified ? '✓ Verified' : 'Community Listed';
 
         return `
           <div class="provider-card">
@@ -659,7 +680,7 @@
               </div>
             </div>
 
-            <div style="display: flex; gap: 0.6rem; margin-top: 1.2rem; pt-3; border-top: 1px solid var(--border-subtle); padding-top: 0.8rem;">
+            <div style="display: flex; gap: 0.6rem; margin-top: 1.2rem; border-top: 1px solid var(--border-subtle); padding-top: 0.8rem;">
               <a href="${directionsUrl}" target="_blank" class="cb-btn cb-btn-secondary cb-btn-sm" style="flex: 1; text-align: center; text-decoration: none;">
                 🧭 Directions
               </a>
@@ -682,13 +703,18 @@
       // Pre-populate user details if authenticated
       if (window.CarBot && window.CarBot.currentUser) {
         document.getElementById('quote-contact-name').value = window.CarBot.currentUser.full_name || '';
+        document.getElementById('quote-contact-email').value = window.CarBot.currentUser.email || '';
       }
 
-      document.getElementById('quote-modal-overlay').classList.add('active');
+      const modalOverlay = document.getElementById('quote-modal-overlay');
+      modalOverlay.classList.add('open');
+      modalOverlay.classList.add('active');
     }
 
     function closeQuoteModal() {
-      document.getElementById('quote-modal-overlay').classList.remove('active');
+      const modalOverlay = document.getElementById('quote-modal-overlay');
+      modalOverlay.classList.remove('open');
+      modalOverlay.classList.remove('active');
     }
 
     async function submitQuoteRequest(e) {
@@ -697,6 +723,11 @@
       const alertBox = document.getElementById('quote-submit-alert');
       btn.disabled = true;
       btn.textContent = 'Submitting Request...';
+
+      const emailInput = document.getElementById('quote-contact-email');
+      const contactEmail = (emailInput && emailInput.value.trim())
+        ? emailInput.value.trim()
+        : ((window.CarBot && window.CarBot.currentUser && window.CarBot.currentUser.email) || 'guest@carbot.local');
 
       const payload = {
         provider_id: document.getElementById('quote-provider-id').value,
@@ -707,7 +738,7 @@
         problem_description: document.getElementById('quote-description-input').value,
         contact_name: document.getElementById('quote-contact-name').value,
         contact_phone: document.getElementById('quote-contact-phone').value,
-        contact_email: 'customer@carbot.ai'
+        contact_email: contactEmail
       };
 
       try {
@@ -753,10 +784,17 @@
         .replace(/'/g, '&#39;');
     }
 
-    // Page Load
+    // Page Load & Modal Backdrop Click
     window.addEventListener('load', () => {
       initMap();
       loadProviders();
+
+      const quoteOverlay = document.getElementById('quote-modal-overlay');
+      if (quoteOverlay) {
+        quoteOverlay.addEventListener('click', (e) => {
+          if (e.target === quoteOverlay) closeQuoteModal();
+        });
+      }
     });
   </script>
 </body>
