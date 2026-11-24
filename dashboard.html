@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Engine Health Telemetry Dashboard - CarBot</title>
+  <link rel="stylesheet" href="/static/css/carbot-theme.css">
+  <style>
+    .gauge-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+    .gauge-svg {
+      width: 150px;
+      height: 100px;
+    }
+    .gauge-arc-bg {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.1);
+      stroke-width: 12;
+      stroke-linecap: round;
+    }
+    .gauge-arc-fill {
+      fill: none;
+      stroke-width: 12;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.6s cubic-bezier(0.16, 1, 0.3, 1), stroke 0.3s ease;
+    }
+    .gauge-needle-val {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: -10px;
+    }
+    .factor-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 0.9rem;
+    }
+    .factor-item:last-child {
+      border-bottom: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== NAVIGATION BAR ==================== -->
+  <nav class="cb-navbar" role="navigation" aria-label="Main Navigation">
+    <a href="/" class="cb-brand">
+      <span class="cb-brand-icon">🚗</span>
+      <div>
+        <span class="cb-brand-text">CarBot</span>
+        <span class="cb-brand-badge">TELEMETRY</span>
+      </div>
+    </a>
+
+    <button class="cb-nav-toggle" onclick="window.CarBot.toggleMobileNav()" aria-label="Toggle Navigation">☰</button>
+
+    <ul class="cb-nav-menu" id="cb-nav-menu">
+      <li><a href="/" class="cb-nav-link">Home</a></li>
+      <li><a href="/dashboard" class="cb-nav-link active">Dashboard</a></li>
+      <li><a href="/my-cars" class="cb-nav-link">My Cars</a></li>
+      <li><a href="/models" class="cb-nav-link">AI Models</a></li>
+      <li><a href="/product" class="cb-nav-link">Parts Shop</a></li>
+      <li><a href="/workshop" class="cb-nav-link">Workshops</a></li>
+      <li><a href="/performance" class="cb-nav-link">Performance</a></li>
+    </ul>
+
+    <div class="cb-nav-actions">
+      <select class="cb-theme-select" aria-label="Appearance Mode">
+        <option value="dark">🌙 Dark Mode</option>
+        <option value="light">☀️ Light Mode</option>
+        <option value="warm">🕯️ Eye Protection</option>
+        <option value="auto">💻 Auto (OS)</option>
+      </select>
+
+      <button onclick="window.CarBot.toggleCart()" class="cb-btn cb-btn-secondary cb-btn-sm" style="position: relative;" aria-label="View Shopping Cart">
+        🛒
+        <span class="cb-cart-count" style="display: none; position: absolute; top: -6px; right: -6px; background: var(--accent-cyan); color: #000; border-radius: 10px; padding: 2px 6px; font-size: 0.7rem; font-weight: 800;">0</span>
+      </button>
+
+      <div id="cb-nav-auth-slot">
+        <a href="/login" class="cb-btn cb-btn-sm cb-btn-secondary">Login</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ==================== DASHBOARD CONTENT ==================== -->
+  <main class="cb-container">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+      <div>
+        <span style="font-family: var(--font-tech); color: var(--accent-cyan); letter-spacing: 0.15em; text-transform: uppercase;">Real-Time Mechanical Health System</span>
+        <h1 style="font-family: var(--font-display); font-size: 2.2rem; font-weight: 800;">Engine Health Dashboard</h1>
+      </div>
+      <!-- Load From Garage Dropdown -->
+      <div style="display: flex; align-items: center; gap: 0.75rem;">
+        <label for="garage-car-picker" style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600;">CAR IN GARAGE:</label>
+        <select id="garage-car-picker" class="cb-select" style="width: auto; padding: 0.5rem 1rem;" onchange="loadCarFromGarage(this.value)">
+          <option value="">-- Select Saved Car --</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Live Telemetry Visual Gauges Grid -->
+    <div class="cb-telemetry-grid">
+      <!-- RPM Gauge -->
+      <div class="cb-gauge-card">
+        <div class="gauge-container">
+          <svg class="gauge-svg" viewBox="0 0 160 100">
+            <path class="gauge-arc-bg" d="M 20 90 A 60 60 0 0 1 140 90" />
+            <path id="gauge-rpm-fill" class="gauge-arc-fill" stroke="var(--accent-cyan)" stroke-dasharray="188.5" stroke-dashoffset="94" d="M 20 90 A 60 60 0 0 1 140 90" />
+          </svg>
+          <div id="val-rpm" class="gauge-needle-val">2500</div>
+        </div>
+        <span class="cb-gauge-label">ENGINE RPM</span>
+        <span style="font-size: 0.75rem; color: var(--text-muted);">Target: 2,000 - 2,800 RPM</span>
+      </div>
+
+      <!-- Temperature Gauge -->
+      <div class="cb-gauge-card">
+        <div class="gauge-container">
+          <svg class="gauge-svg" viewBox="0 0 160 100">
+            <path class="gauge-arc-bg" d="M 20 90 A 60 60 0 0 1 140 90" />
+            <path id="gauge-temp-fill" class="gauge-arc-fill" stroke="var(--status-good)" stroke-dasharray="188.5" stroke-dashoffset="110" d="M 20 90 A 60 60 0 0 1 140 90" />
+          </svg>
+          <div id="val-temp" class="gauge-needle-val">85°C</div>
+        </div>
+        <span class="cb-gauge-label">COOLANT TEMP</span>
+        <span style="font-size: 0.75rem; color: var(--text-muted);">Normal: 82°C - 95°C</span>
+      </div>
+
+      <!-- Oil Level Gauge -->
+      <div class="cb-gauge-card">
+        <div class="gauge-container">
+          <svg class="gauge-svg" viewBox="0 0 160 100">
+            <path class="gauge-arc-bg" d="M 20 90 A 60 60 0 0 1 140 90" />
+            <path id="gauge-oil-fill" class="gauge-arc-fill" stroke="var(--status-good)" stroke-dasharray="188.5" stroke-dashoffset="18" d="M 20 90 A 60 60 0 0 1 140 90" />
+          </svg>
+          <div id="val-oil" class="gauge-needle-val">90%</div>
+        </div>
+        <span class="cb-gauge-label">OIL LEVEL</span>
+        <span style="font-size: 0.75rem; color: var(--text-muted);">Threshold: &gt; 40%</span>
+      </div>
+
+      <!-- Odometer Gauge -->
+      <div class="cb-gauge-card">
+        <div class="gauge-container">
+          <svg class="gauge-svg" viewBox="0 0 160 100">
+            <path class="gauge-arc-bg" d="M 20 90 A 60 60 0 0 1 140 90" />
+            <path id="gauge-mileage-fill" class="gauge-arc-fill" stroke="var(--accent-blue)" stroke-dasharray="188.5" stroke-dashoffset="140" d="M 20 90 A 60 60 0 0 1 140 90" />
+          </svg>
+          <div id="val-mileage" class="gauge-needle-val">50k km</div>
+        </div>
+        <span class="cb-gauge-label">ODOMETER</span>
+        <span style="font-size: 0.75rem; color: var(--text-muted);">Lifetime Mileage</span>
+      </div>
+    </div>
+
+    <!-- Diagnostic Form & Analysis Grid -->
+    <div style="display: grid; grid-template-columns: 1fr 1.25fr; gap: 2rem; align-items: start;">
+
+      <!-- Input Controls Card -->
+      <div class="cb-card">
+        <div class="cb-card-header">
+          <h3 class="cb-card-title">⚙️ Telemetry Parameters</h3>
+          <span class="cb-badge cb-badge-good">Ready</span>
+        </div>
+
+        <!-- Quick Scenario Selector -->
+        <div style="margin-bottom: 1.5rem;">
+          <label class="cb-label">QUICK TEST PRESETS:</label>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+            <button type="button" onclick="setPreset(50000, 2500, 85, 90)" class="cb-btn cb-btn-secondary cb-btn-sm" style="font-size: 0.78rem;">Cruising (Healthy)</button>
+            <button type="button" onclick="setPreset(95000, 4200, 98, 65)" class="cb-btn cb-btn-secondary cb-btn-sm" style="font-size: 0.78rem;">Elevated RPM Load</button>
+            <button type="button" onclick="setPreset(120000, 3100, 122, 50)" class="cb-btn cb-btn-secondary cb-btn-sm" style="font-size: 0.78rem; color: #f59e0b;">Overheating Warning</button>
+            <button type="button" onclick="setPreset(180000, 4800, 130, 25)" class="cb-btn cb-btn-secondary cb-btn-sm" style="font-size: 0.78rem; color: #ef4444;">Critical Starvation</button>
+          </div>
+        </div>
+
+        <form id="engine-diag-form" onsubmit="runDiagnosis(event)">
+          <!-- RPM -->
+          <div class="cb-form-group">
+            <div style="display: flex; justify-content: space-between;">
+              <label for="inp-rpm" class="cb-label">Engine RPM</label>
+              <span id="label-rpm" style="font-family: var(--font-tech); font-weight: 700; color: var(--accent-cyan);">2500 RPM</span>
+            </div>
+            <input type="range" id="inp-rpm" min="500" max="6000" step="50" value="2500" class="cb-input" oninput="syncGauge('rpm', this.value)">
+            <span class="cb-hint">Idle: 650-900 | Optimal Cruising: 2,000-2,800 | High Load: &gt;4,000</span>
+          </div>
+
+          <!-- Temperature -->
+          <div class="cb-form-group">
+            <div style="display: flex; justify-content: space-between;">
+              <label for="inp-temp" class="cb-label">Coolant Temperature (°C)</label>
+              <span id="label-temp" style="font-family: var(--font-tech); font-weight: 700; color: var(--accent-cyan);">85°C</span>
+            </div>
+            <input type="range" id="inp-temp" min="50" max="150" step="1" value="85" class="cb-input" oninput="syncGauge('temp', this.value)">
+            <span class="cb-hint">Cold: &lt;70°C | Target: 82-95°C | Warning: 96-105°C | Overheating: &gt;105°C</span>
+          </div>
+
+          <!-- Oil Level -->
+          <div class="cb-form-group">
+            <div style="display: flex; justify-content: space-between;">
+              <label for="inp-oil" class="cb-label">Oil Reservoir Level (%)</label>
+              <span id="label-oil" style="font-family: var(--font-tech); font-weight: 700; color: var(--accent-cyan);">90%</span>
+            </div>
+            <input type="range" id="inp-oil" min="15" max="100" step="1" value="90" class="cb-input" oninput="syncGauge('oil', this.value)">
+            <span class="cb-hint">Starvation Hazard: &lt;40% | Low: 40-70% | Optimal Hydrodynamic Film: 75-100%</span>
+          </div>
+
+          <!-- Mileage -->
+          <div class="cb-form-group">
+            <div style="display: flex; justify-content: space-between;">
+              <label for="inp-mileage" class="cb-label">Vehicle Mileage (km)</label>
+              <span id="label-mileage" style="font-family: var(--font-tech); font-weight: 700; color: var(--accent-cyan);">50,000 km</span>
+            </div>
+            <input type="number" id="inp-mileage" min="0" max="250000" step="1000" value="50000" class="cb-input" oninput="syncGauge('mileage', this.value)">
+            <span class="cb-hint">Training Range: 0 - 200,000 km | Normalized wear evaluation</span>
+          </div>
+
+          <button type="submit" id="btn-submit-diag" class="cb-btn cb-btn-primary" style="width: 100%; margin-top: 0.5rem;">
+            Run Engine Diagnostics &rarr;
+          </button>
+        </form>
+      </div>
+
+      <!-- Analysis Results Card -->
+      <div class="cb-card" id="cb-diag-result-container">
+        <div class="cb-card-header">
+          <h3 class="cb-card-title">🔬 Diagnostic Analysis</h3>
+          <span id="badge-diag-risk" class="cb-badge cb-badge-good">Low Risk</span>
+        </div>
+
+        <div id="cb-diag-placeholder" style="text-align: center; padding: 4rem 1rem; color: var(--text-secondary);">
+          <div style="font-size: 3rem; margin-bottom: 1rem;">⚡</div>
+          <h4>Diagnostic Ready</h4>
+          <p style="font-size: 0.88rem; margin-top: 0.5rem;">Adjust parameters or pick a preset, then click "Run Engine Diagnostics".</p>
+        </div>
+
+        <div id="cb-diag-content" style="display: none;">
+          <!-- Score Banner -->
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: 1.25rem; background: rgba(0,0,0,0.3); border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 1.5rem;">
+            <div>
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span id="res-status-icon" style="font-size: 1.8rem;">✓</span>
+                <h2 id="res-status-title" style="font-family: var(--font-display); font-size: 1.8rem; font-weight: 800; color: var(--status-good);">Good</h2>
+              </div>
+              <p id="res-source" style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.25rem;">Calibrated Dataset Inference Engine</p>
+            </div>
+            <div style="text-align: right;">
+              <div id="res-score-number" style="font-family: var(--font-display); font-size: 2.6rem; font-weight: 900; color: var(--accent-cyan); line-height: 1;">92%</div>
+              <span style="font-size: 0.75rem; letter-spacing: 0.1em; color: var(--text-secondary);">CONFIDENCE</span>
+            </div>
+          </div>
+
+          <!-- Summary Message -->
+          <p id="res-message" style="color: var(--text-primary); font-size: 0.95rem; line-height: 1.55; margin-bottom: 1.5rem;"></p>
+
+          <!-- Compound Risks Alert if any -->
+          <div id="res-compound-risks" style="display: none; padding: 0.85rem 1rem; background: rgba(239, 68, 68, 0.15); border: 1px solid var(--status-danger); border-radius: 8px; margin-bottom: 1.5rem; color: #fca5a5; font-size: 0.88rem;"></div>
+
+          <!-- Factor Breakdown Table -->
+          <h4 style="font-family: var(--font-display); font-size: 0.95rem; color: var(--accent-cyan); margin-bottom: 0.75rem; letter-spacing: 0.05em;">
+            FACTOR DEGRADATION BREAKDOWN
+          </h4>
+          <div id="res-factors-list" style="margin-bottom: 1.5rem; background: rgba(0,0,0,0.2); border-radius: 8px; padding: 0.5rem 1rem;"></div>
+
+          <!-- Recommendations -->
+          <h4 style="font-family: var(--font-display); font-size: 0.95rem; color: var(--accent-cyan); margin-bottom: 0.75rem; letter-spacing: 0.05em;">
+            RECOMMENDED ACTIONS
+          </h4>
+          <ul id="res-recommendations" style="padding-left: 1.25rem; font-size: 0.88rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 1.5rem;"></ul>
+
+          <div style="font-size: 0.75rem; color: var(--text-muted); border-top: 1px solid var(--border-subtle); padding-top: 0.75rem; line-height: 1.4;">
+            <em>Disclaimer:</em> CarBot telemetry predictions are assistive diagnostic heuristics. For certified mechanical repairs, always inspect physical components with an ASE-certified technician.
+          </div>
+        </div>
+
+    <!-- ==================== TRANSPARENT REPAIR COST ESTIMATOR ==================== -->
+    <section class="cb-card" style="margin-top: 2.5rem; padding: 2rem;" id="repair-estimator-section" aria-label="Automotive Repair Cost Estimator">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-subtle); padding-bottom: 1.25rem;">
+        <div>
+          <span style="font-family: var(--font-tech); color: var(--accent-cyan); letter-spacing: 0.15em; text-transform: uppercase;">
+            Predictive Maintenance & Labor Benchmarks
+          </span>
+          <h2 style="font-family: var(--font-display); font-size: 1.8rem; font-weight: 800; margin-top: 0.2rem;">
+            Transparent Repair Cost Estimator
+          </h2>
+          <p style="color: var(--text-secondary); max-width: 680px; font-size: 0.9rem; margin-top: 0.35rem;">
+            Compare estimated total costs before booking. Every estimate transparently breaks down benchmark OEM/aftermarket parts, certified labor hours, shop consumables, and local taxes.
+          </p>
+        </div>
+        <div style="background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.25); border-radius: 8px; padding: 0.6rem 1rem; font-size: 0.8rem; color: var(--accent-cyan);">
+          🛡️ No Hidden Fees • Standard Industry Benchmarks
+        </div>
+      </div>
+
+      <!-- Estimator Controls Form -->
+      <form id="repair-estimator-form" onsubmit="calculateRepairEstimate(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; align-items: end; margin-bottom: 2rem;">
+        <div>
+          <label style="font-size: 0.8rem; color: var(--text-secondary); display: block; margin-bottom: 0.35rem;">Target Vehicle</label>
+          <select id="est-car-select" class="cb-input" onchange="syncEstimateVehicleCustom()">
+            <option value="garage">Use Current Garage Car</option>
+            <option value="BMW 3 Series 2021">BMW 3 Series (2021)</option>
+            <option value="Honda Civic 2020">Honda Civic (2020)</option>
+            <option value="Toyota Camry 2022">Toyota Camry (2022)</option>
+            <option value="Ford Mustang 2019">Ford Mustang (2019)</option>
+            <option value="Tesla Model 3 2023">Tesla Model 3 EV (2023)</option>
+            <option value="Audi A4 2021">Audi A4 (2021)</option>
+          </select>
+        </div>
+
+        <div>
+          <label style="font-size: 0.8rem; color: var(--text-secondary); display: block; margin-bottom: 0.35rem;">Repair / Maintenance Job *</label>
+          <select id="est-job-select" class="cb-input" required>
+            <option value="brake_pads_rotors">Front Brake Pads & Rotors Replacement</option>
+            <option value="synthetic_oil_change">Full Synthetic Oil & Filter Service</option>
+            <option value="ac_compressor_replacement">AC Compressor Replacement & Refrigerant Recharge</option>
+            <option value="clutch_replacement">Clutch Kit & Flywheel Replacement</option>
+            <option value="suspension_struts">Front Suspension Strut & Shock Replacement</option>
+            <option value="alternator_replacement">Alternator & Drive Belt Replacement</option>
+            <option value="battery_replacement">12V AGM Battery Replacement & System Coding</option>
+            <option value="spark_plugs_coils">Spark Plugs & Ignition Coil Service</option>
+            <option value="towing_recovery">24/7 Flatbed Towing & Roadside Recovery</option>
+            <option value="pre_purchase_inspection">150-Point Pre-Purchase Mechanical Inspection</option>
+          </select>
+        </div>
+
+        <div>
+          <label style="font-size: 0.8rem; color: var(--text-secondary); display: block; margin-bottom: 0.35rem;">Workshop Rate Tier</label>
+          <select id="est-rate-select" class="cb-input">
+            <option value="95">Independent Workshop ($95/hr)</option>
+            <option value="110">Specialist Multi-Brand ($110/hr)</option>
+            <option value="165">Authorized Dealership ($165/hr)</option>
+            <option value="105">Mobile Field Mechanic ($105/hr)</option>
+          </select>
+        </div>
+
+        <div>
+          <button type="submit" id="btn-calc-estimate" class="cb-btn cb-btn-primary" style="width: 100%; font-weight: 700;">
+            ⚡ Calculate Estimate
+          </button>
+        </div>
+      </form>
+
+      <!-- Estimate Results Breakdown Display -->
+      <div id="est-results-container" style="display: none; background: rgba(0, 0, 0, 0.35); border-radius: 12px; border: 1px solid var(--border-subtle); padding: 1.5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
+          <div>
+            <h3 id="est-res-job-title" style="font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; color: var(--text-primary); margin: 0;">
+              Front Brake Pads & Rotors Replacement
+            </h3>
+            <div id="est-res-car-subtitle" style="font-size: 0.82rem; color: var(--accent-cyan); margin-top: 0.25rem;">
+              Target: 2021 BMW 3 Series • Est. Duration: 2.2 hrs
+            </div>
+          </div>
+          <span class="cb-badge cb-badge-good" id="est-res-category-badge">Braking</span>
+        </div>
+
+        <!-- 5 Itemized Cards Grid -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+          <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 1rem; text-align: center;">
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Required Parts</div>
+            <div id="est-card-parts" style="font-family: var(--font-display); font-size: 1.35rem; font-weight: 800; color: var(--text-primary); margin-top: 0.25rem;">$0.00</div>
+            <span style="font-size: 0.7rem; color: var(--text-muted);">OEM / Premium</span>
+          </div>
+
+          <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 1rem; text-align: center;">
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Certified Labor</div>
+            <div id="est-card-labor" style="font-family: var(--font-display); font-size: 1.35rem; font-weight: 800; color: var(--text-primary); margin-top: 0.25rem;">$0.00</div>
+            <span id="est-card-hours" style="font-size: 0.7rem; color: var(--text-muted);">0 hrs @ $95/hr</span>
+          </div>
+
+          <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 1rem; text-align: center;">
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Consumables</div>
+            <div id="est-card-consumables" style="font-family: var(--font-display); font-size: 1.35rem; font-weight: 800; color: var(--text-primary); margin-top: 0.25rem;">$0.00</div>
+            <span style="font-size: 0.7rem; color: var(--text-muted);">Fluids & Supplies</span>
+          </div>
+
+          <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 1rem; text-align: center;">
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Diagnostics</div>
+            <div id="est-card-diag" style="font-family: var(--font-display); font-size: 1.35rem; font-weight: 800; color: var(--text-primary); margin-top: 0.25rem;">$0.00</div>
+            <span style="font-size: 0.7rem; color: var(--text-muted);">Pre & Post Check</span>
+          </div>
+
+          <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 1rem; text-align: center;">
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Estimated Tax</div>
+            <div id="est-card-tax" style="font-family: var(--font-display); font-size: 1.35rem; font-weight: 800; color: var(--text-primary); margin-top: 0.25rem;">$0.00</div>
+            <span style="font-size: 0.7rem; color: var(--text-muted);">Est. Regional Tax</span>
+          </div>
+        </div>
+
+        <!-- Total Cost Highlight Banner -->
+        <div style="padding: 1.25rem; background: linear-gradient(135deg, rgba(0, 242, 254, 0.12), rgba(79, 172, 254, 0.12)); border: 1px solid rgba(0, 242, 254, 0.35); border-radius: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;">
+          <div>
+            <div style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-cyan); font-weight: 700;">
+              Total Estimated Payable Cost
+            </div>
+            <div id="est-res-total-amount" style="font-family: var(--font-display); font-size: 2.2rem; font-weight: 900; color: #fff; line-height: 1.1; margin-top: 0.2rem;">
+              $0.00
+            </div>
+            <div id="est-res-range-label" style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 0.25rem;">
+              Estimated Benchmark Range: $0.00 – $0.00 (±15% variance)
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <a href="/product" class="cb-btn cb-btn-secondary" style="font-size: 0.85rem; padding: 0.5rem 1rem;">
+              🛒 Find Compatible Parts
+            </a>
+            <a href="/workshop" class="cb-btn cb-btn-primary" style="font-size: 0.85rem; padding: 0.5rem 1rem;">
+              📍 Find Nearby Workshops
+            </a>
+          </div>
+        </div>
+
+        <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.45; margin: 0;">
+          * Note: Repair estimates are computed from verified Mitchell/Alldata industry labor times and genuine OEM/aftermarket replacement component pricing. Actual workshop quotations may vary depending on vehicle condition, rusted fasteners, and specific workshop diagnostic policies.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== SLIDE-OUT CART DRAWER ==================== -->
+  <div class="cb-cart-overlay" id="cb-cart-overlay" onclick="window.CarBot.toggleCart()"></div>
+  <aside class="cb-cart-drawer" id="cb-cart-drawer">
+    <div class="cb-cart-header">
+      <h3 style="font-family: var(--font-display); font-size: 1.15rem; color: var(--accent-cyan); display: flex; align-items: center; gap: 0.5rem;">
+        🛒 Shopping Cart
+      </h3>
+      <button onclick="window.CarBot.toggleCart()" style="background:none; border:none; color:var(--text-secondary); font-size:1.5rem; cursor:pointer;">&times;</button>
+    </div>
+    <div class="cb-cart-body" id="cb-cart-items-container"></div>
+    <div class="cb-cart-footer">
+      <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">
+        <span>Subtotal</span>
+        <span id="cb-cart-subtotal">$0.00</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700; color: var(--text-primary);">
+        <span>Total (incl. tax)</span>
+        <span id="cb-cart-total" style="color: var(--accent-cyan);">$0.00</span>
+      </div>
+      <button onclick="window.CarBot.checkout()" class="cb-btn cb-btn-primary" style="width: 100%;">
+        Confirm Simulated Order &rarr;
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== UNIFIED FLOATING CHATBOT ==================== -->
+  <button class="cb-chat-toggle" onclick="window.CarBot.toggleChat()" aria-label="Open Automotive Assistant">
+    💬
+  </button>
+  <div class="cb-chatbox" id="cb-chatbox">
+    <div class="cb-chat-header">
+      <h4>🚗 CarBot Assistant</h4>
+      <button onclick="window.CarBot.toggleChat()" style="background:none; border:none; color:var(--text-secondary); font-size:1.4rem; cursor:pointer;">&times;</button>
+    </div>
+    <div class="cb-chat-messages" id="cb-chat-messages">
+      <div class="cb-chat-bubble bot">
+        <strong>CarBot Diagnostic Assistant:</strong> Need mechanical insights on RPM surge, thermostat failure, or oil viscosity? Ask below!
+      </div>
+    </div>
+    <div class="cb-chat-suggestions">
+      <span class="cb-chip" onclick="window.CarBot.sendChatMessage('What causes high engine temperature?')">Overheating</span>
+      <span class="cb-chip" onclick="window.CarBot.sendChatMessage('What RPM causes engine wear?')">RPM Ranges</span>
+      <span class="cb-chip" onclick="window.CarBot.sendChatMessage('How to test alternator voltage?')">Battery Test</span>
+    </div>
+    <div class="cb-chat-input-bar">
+      <input type="text" id="cb-chat-input" placeholder="Ask about car diagnostics, parts, or repairs...">
+      <button onclick="window.CarBot.sendChatMessage()" class="cb-btn cb-btn-primary cb-btn-sm">Send</button>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="/static/js/carbot-core.js"></script>
+  <script>
+    let savedCars = [];
+
+    // Gauge Arch Length = 188.5
+    function syncGauge(type, val) {
+      val = parseFloat(val);
+      const ARC_LEN = 188.5;
+
+      if (type === 'rpm') {
+        document.getElementById('label-rpm').textContent = val + ' RPM';
+        document.getElementById('val-rpm').textContent = val;
+        // Range 500 - 6000
+        const pct = Math.max(0, Math.min(1, (val - 500) / 5500));
+        const offset = ARC_LEN * (1 - pct);
+        const fill = document.getElementById('gauge-rpm-fill');
+        fill.style.strokeDashoffset = offset;
+        fill.setAttribute('stroke', val > 4500 ? 'var(--status-danger)' : val > 3500 ? 'var(--status-warning)' : 'var(--accent-cyan)');
+      } else if (type === 'temp') {
+        document.getElementById('label-temp').textContent = val + '°C';
+        document.getElementById('val-temp').textContent = val + '°C';
+        // Range 50 - 150
+        const pct = Math.max(0, Math.min(1, (val - 50) / 100));
+        const offset = ARC_LEN * (1 - pct);
+        const fill = document.getElementById('gauge-temp-fill');
+        fill.style.strokeDashoffset = offset;
+        fill.setAttribute('stroke', val > 105 ? 'var(--status-danger)' : val > 95 ? 'var(--status-warning)' : 'var(--status-good)');
+      } else if (type === 'oil') {
+        document.getElementById('label-oil').textContent = val + '%';
+        document.getElementById('val-oil').textContent = val + '%';
+        // Range 0 - 100
+        const pct = Math.max(0, Math.min(1, val / 100));
+        const offset = ARC_LEN * (1 - pct);
+        const fill = document.getElementById('gauge-oil-fill');
+        fill.style.strokeDashoffset = offset;
+        fill.setAttribute('stroke', val < 40 ? 'var(--status-danger)' : val < 65 ? 'var(--status-warning)' : 'var(--status-good)');
+      } else if (type === 'mileage') {
+        document.getElementById('label-mileage').textContent = Number(val).toLocaleString() + ' km';
+        document.getElementById('val-mileage').textContent = (val / 1000).toFixed(0) + 'k km';
+        // Range 0 - 200,000
+        const pct = Math.max(0, Math.min(1, val / 200000));
+        const offset = ARC_LEN * (1 - pct);
+        const fill = document.getElementById('gauge-mileage-fill');
+        fill.style.strokeDashoffset = offset;
+      }
+    }
+
+    function setPreset(mileage, rpm, temp, oil) {
+      document.getElementById('inp-mileage').value = mileage;
+      document.getElementById('inp-rpm').value = rpm;
+      document.getElementById('inp-temp').value = temp;
+      document.getElementById('inp-oil').value = oil;
+
+      syncGauge('mileage', mileage);
+      syncGauge('rpm', rpm);
+      syncGauge('temp', temp);
+      syncGauge('oil', oil);
+
+      runDiagnosis();
+    }
+
+    async function loadGarageVehicles() {
+      try {
+        const res = await fetch('/api/cars');
+        const data = await res.json();
+        const picker = document.getElementById('garage-car-picker');
+        if (data.ok && data.cars && data.cars.length > 0) {
+          savedCars = data.cars;
+          picker.innerHTML = '<option value="">-- Select Saved Car --</option>' +
+            data.cars.map(c => `<option value="${c.id}">${c.make} ${c.model} (${c.year})</option>`).join('');
+        }
+      } catch (e) {
+        console.warn("Could not load garage cars:", e);
+      }
+    }
+
+    function loadCarFromGarage(carId) {
+      if (!carId) return;
+      const car = savedCars.find(c => c.id == carId);
+      if (car) {
+        setPreset(car.mileage || 50000, car.rpm || 2500, car.temperature || 85, car.oil_level || 90);
+        window.CarBot.showToast(`Loaded ${car.make} ${car.model} telemetry!`, 'info');
+      }
+    }
+
+    async function runDiagnosis(e) {
+      if (e) e.preventDefault();
+
+      const mileage = parseFloat(document.getElementById('inp-mileage').value);
+      const rpm = parseFloat(document.getElementById('inp-rpm').value);
+      const temperature = parseFloat(document.getElementById('inp-temp').value);
+      const oil_level = parseFloat(document.getElementById('inp-oil').value);
+
+      const btn = document.getElementById('btn-submit-diag');
+      btn.textContent = "Analyzing Engine Telemetry...";
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/predict-engine-health', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mileage, rpm, temperature, oil_level })
+        });
+        const data = await res.json();
+
+        btn.textContent = "Run Engine Diagnostics →";
+        btn.disabled = false;
+
+        if (!res.ok) {
+          window.CarBot.showToast(data.error || "Diagnostic validation failed.", 'danger');
+          return;
+        }
+
+        renderDiagnosticResults(data);
+      } catch (err) {
+        btn.textContent = "Run Engine Diagnostics →";
+        btn.disabled = false;
+        window.CarBot.showToast("Network error running diagnostics.", 'danger');
+      }
+    }
+
+    function renderDiagnosticResults(data) {
+      document.getElementById('cb-diag-placeholder').style.display = 'none';
+      document.getElementById('cb-diag-content').style.display = 'block';
+
+      const statusColor = data.status === 'Good' ? 'var(--status-good)' :
+                          data.status === 'Warning' ? 'var(--status-warning)' : 'var(--status-danger)';
+      const statusIcon = data.status === 'Good' ? '✓' : data.status === 'Warning' ? '⚠' : '✗';
+
+      const badgeRisk = document.getElementById('badge-diag-risk');
+      badgeRisk.textContent = data.risk_level;
+      badgeRisk.className = `cb-badge cb-badge-${data.status.toLowerCase()}`;
+
+      document.getElementById('res-status-icon').textContent = statusIcon;
+      document.getElementById('res-status-icon').style.color = statusColor;
+      document.getElementById('res-status-title').textContent = data.status;
+      document.getElementById('res-status-title').style.color = statusColor;
+      document.getElementById('res-score-number').textContent = Math.round(data.score) + '%';
+      document.getElementById('res-source').textContent = data.source;
+      document.getElementById('res-message').textContent = data.message;
+
+      // Compound risks
+      const compoundEl = document.getElementById('res-compound-risks');
+      if (data.compound_risks && data.compound_risks.length > 0) {
+        compoundEl.style.display = 'block';
+        compoundEl.innerHTML = '<strong>Compound Hazard Detected:</strong><br>' + data.compound_risks.map(r => `• ${r}`).join('<br>');
+      } else {
+        compoundEl.style.display = 'none';
+      }
+
+      // Factor Breakdown
+      const factorList = document.getElementById('res-factors-list');
+      if (data.factors) {
+        factorList.innerHTML = Object.keys(data.factors).map(k => {
+          const f = data.factors[k];
+          return `
+            <div class="factor-item">
+              <div>
+                <strong style="text-transform: capitalize; color: var(--text-primary);">${k}</strong>:
+                <span style="color: var(--text-secondary);">${f.status}</span>
+                <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;">${f.note}</div>
+              </div>
+              <span style="font-family: var(--font-tech); font-weight: 700; color: ${f.score_impact < 0 ? '#ef4444' : 'var(--status-good)'}; font-size: 0.95rem;">
+                ${f.score_impact} pts
+              </span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Recommendations
+      const recList = document.getElementById('res-recommendations');
+      if (data.recommendations) {
+        recList.innerHTML = data.recommendations.map(r => `<li>${r}</li>`).join('');
+      }
+    }
+
+    // ==================== REPAIR COST ESTIMATOR JS ENGINE ====================
+    let activeCarContext = { make: 'BMW', model: '3 Series', year: 2021 };
+
+    function syncEstimateVehicleCustom() {
+      const val = document.getElementById('est-car-select').value;
+      if (val === 'garage') {
+        const picker = document.getElementById('garage-car-picker');
+        if (picker.value && savedCars.length > 0) {
+          const c = savedCars.find(item => item.id == picker.value);
+          if (c) {
+            activeCarContext = { make: c.make, model: c.model, year: c.year };
+            return;
+          }
+        }
+        activeCarContext = { make: 'BMW', model: '3 Series', year: 2021 };
+      } else {
+        const parts = val.split(' ');
+        const make = parts[0];
+        const year = parseInt(parts[parts.length - 1]);
+        const model = parts.slice(1, -1).join(' ');
+        activeCarContext = { make, model, year };
+      }
+    }
+
+    async function calculateRepairEstimate(e) {
+      if (e) e.preventDefault();
+      syncEstimateVehicleCustom();
+
+      const jobId = document.getElementById('est-job-select').value;
+      const hourlyRate = parseFloat(document.getElementById('est-rate-select').value) || 95;
+      const btn = document.getElementById('btn-calc-estimate');
+      btn.textContent = "Calculating...";
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/repair-estimate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            job_id: jobId,
+            car_make: activeCarContext.make,
+            car_model: activeCarContext.model,
+            car_year: activeCarContext.year,
+            hourly_rate: hourlyRate
+          })
+        });
+
+        const data = await res.json();
+        btn.textContent = "⚡ Calculate Estimate";
+        btn.disabled = false;
+
+        if (data.ok && data.estimate) {
+          renderRepairEstimateResults(data.estimate);
+        } else {
+          window.CarBot.showToast(data.error || "Failed to calculate estimate.", "danger");
+        }
+      } catch (err) {
+        btn.textContent = "⚡ Calculate Estimate";
+        btn.disabled = false;
+        console.error("Estimate calculation error:", err);
+        window.CarBot.showToast("Network error calculating repair estimate.", "danger");
+      }
+    }
+
+    function renderRepairEstimateResults(est) {
+      const container = document.getElementById('est-results-container');
+      container.style.display = 'block';
+
+      document.getElementById('est-res-job-title').textContent = est.job_name;
+      document.getElementById('est-res-car-subtitle').textContent =
+        `Target: ${est.vehicle.year} ${est.vehicle.make} ${est.vehicle.model} • Est. Duration: ${est.labor.hours} hrs`;
+      document.getElementById('est-res-category-badge').textContent = est.category || 'Repair';
+
+      document.getElementById('est-card-parts').textContent = `$${est.parts.estimated_cost.toFixed(2)}`;
+      document.getElementById('est-card-labor').textContent = `$${est.labor.total_labor.toFixed(2)}`;
+      document.getElementById('est-card-hours').textContent = `${est.labor.hours} hrs @ $${est.labor.hourly_rate}/hr`;
+      document.getElementById('est-card-consumables').textContent = `$${est.consumables_cost.toFixed(2)}`;
+      document.getElementById('est-card-diag').textContent = `$${est.diagnostic_fee.toFixed(2)}`;
+      document.getElementById('est-card-tax').textContent = `$${est.estimated_tax.toFixed(2)}`;
+
+      document.getElementById('est-res-total-amount').textContent = `$${est.total_estimate.toFixed(2)}`;
+      document.getElementById('est-res-range-label').textContent =
+        `Estimated Benchmark Range: $${est.estimate_range.low.toFixed(2)} – $${est.estimate_range.high.toFixed(2)} (±15% variance)`;
+
+      container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadGarageVehicles();
+      // Initialize gauges with defaults
+      syncGauge('rpm', 2500);
+      syncGauge('temp', 85);
+      syncGauge('oil', 90);
+      syncGauge('mileage', 50000);
+      // Auto run first diagnosis
+      runDiagnosis();
+    });
+  </script>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="cb-footer" style="margin-top: 4rem;">
+    <div class="cb-footer-content">
+      <div class="cb-footer-brand">
+        <span class="cb-brand-icon">🚗</span>
+        <span class="cb-brand-text">CarBot</span>
+        <p>Smart Automotive Assistant & Real-Time Service Marketplace</p>
+        <p class="cb-owner-text">Project Owner: <strong>Arshid Ahmad Malik</strong></p>
+      </div>
+      <div class="cb-footer-links">
+        <a href="/">Home</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/my-cars">Garage</a>
+        <a href="/models">Models</a>
+        <a href="/product">Parts Shop</a>
+        <a href="/workshop">Workshops</a>
+        <a href="/performance">Performance</a>
+      </div>
+    </div>
+    <div class="cb-footer-bottom">
+      <p>&copy; 2026 CarBot Platform. Built & engineered by Arshid Ahmad Malik. Predictive diagnostics calibrated for passenger & performance vehicles.</p>
+    </div>
+  </footer>
+</body>
+</html>

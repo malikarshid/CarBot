@@ -1,0 +1,11 @@
+CarBot Platform Software License
+Copyright (c) 2026 Arshid Ahmad Malik. All Rights Reserved.
+
+Permission is hereby granted to authorized users of CarBot to use, run, study, and modify the software for internal, educational, and development purposes.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Third-Party Components and Attributions:
+- OpenStreetMap Nominatim and Overpass API data: (c) OpenStreetMap contributors, licensed under Open Database License (ODbL).
+- Leaflet.js: (c) Vladimir Agafonkin, Leaflet contributors.
+- Three.js: (c) mrdoob and Three.js contributors.

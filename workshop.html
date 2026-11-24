@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Nearby Workshops, Mechanics & Emergency Services - CarBot</title>
+  <link rel="stylesheet" href="/static/css/carbot-theme.css">
+  <!-- Leaflet Interactive OpenStreetMap CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <style>
+    .map-wrapper {
+      position: relative;
+      height: 480px;
+      width: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 2rem;
+      background: var(--bg-card);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+    #service-map {
+      height: 100%;
+      width: 100%;
+      z-index: 1;
+    }
+    .map-controls-floating {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 10;
+      background: rgba(18, 22, 34, 0.9);
+      backdrop-filter: blur(8px);
+      padding: 0.5rem 0.8rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      font-size: 0.8rem;
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .custom-marker-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+      border: 2px solid #fff;
+    }
+    .marker-mechanic { background: #00d2ff; }
+    .marker-towing { background: #ff4757; }
+    .marker-parts { background: #2ed573; }
+    .marker-authorized { background: #ffa502; }
+    .marker-ev { background: #1dd1a1; }
+    .marker-detail { background: #9b59b6; }
+
+    .category-pills-scroll {
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      padding-bottom: 0.6rem;
+      margin-top: 1rem;
+      scrollbar-width: thin;
+    }
+    .category-pills-scroll::-webkit-scrollbar {
+      height: 4px;
+    }
+    .category-pills-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+    }
+    .provider-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+      position: relative;
+    }
+    .provider-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(0, 240, 255, 0.4);
+    }
+    .provider-card-top {
+      margin-bottom: 1rem;
+    }
+    .provider-category-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.35rem;
+      display: inline-block;
+    }
+    .provider-name {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 0.4rem;
+    }
+    .provider-distance {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.85rem;
+      color: #00ff88;
+      font-weight: 700;
+    }
+    .provider-meta-row {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.35rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .provider-specialties {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-top: 0.75rem;
+    }
+    .specialty-tag {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.75rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== NAVIGATION BAR ==================== -->
+  <nav class="cb-navbar" role="navigation" aria-label="Main Navigation">
+    <a href="/" class="cb-brand">
+      <span class="cb-brand-icon">🚗</span>
+      <div>
+        <span class="cb-brand-text">CarBot</span>
+        <span class="cb-brand-badge">WORKSHOPS</span>
+      </div>
+    </a>
+
+    <button class="cb-nav-toggle" onclick="window.CarBot.toggleMobileNav()" aria-label="Toggle Navigation">☰</button>
+
+    <ul class="cb-nav-menu" id="cb-nav-menu">
+      <li><a href="/" class="cb-nav-link">Home</a></li>
+      <li><a href="/dashboard" class="cb-nav-link">Dashboard</a></li>
+      <li><a href="/my-cars" class="cb-nav-link">My Cars</a></li>
+      <li><a href="/models" class="cb-nav-link">AI Models</a></li>
+      <li><a href="/product" class="cb-nav-link">Parts Shop</a></li>
+      <li><a href="/workshop" class="cb-nav-link active">Workshops</a></li>
+      <li><a href="/performance" class="cb-nav-link">Performance</a></li>
+    </ul>
+
+    <div class="cb-nav-actions">
+      <select class="cb-theme-select" aria-label="Appearance Mode">
+        <option value="dark">🌙 Dark Mode</option>
+        <option value="light">☀️ Light Mode</option>
+        <option value="warm">🕯️ Eye Protection</option>
+        <option value="auto">💻 Auto (OS)</option>
+      </select>
+
+      <button onclick="window.CarBot.toggleCart()" class="cb-btn cb-btn-secondary cb-btn-sm" style="position: relative;" aria-label="View Shopping Cart">
+        🛒
+        <span class="cb-cart-count" style="display: none; position: absolute; top: -6px; right: -6px; background: var(--accent-cyan); color: #000; border-radius: 10px; padding: 2px 6px; font-size: 0.7rem; font-weight: 800;">0</span>
+      </button>
+
+      <div id="cb-nav-auth-slot">
+        <a href="/login" class="cb-btn cb-btn-sm cb-btn-secondary">Login</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ==================== WORKSHOPS CONTENT ==================== -->
+  <main class="cb-container">
+    <div style="text-align: center; margin-bottom: 2rem;">
+      <span style="font-family: var(--font-tech); color: var(--accent-cyan); letter-spacing: 0.15em; text-transform: uppercase;">Real-Time Location & Nearby Discovery</span>
+      <h1 style="font-family: var(--font-display); font-size: 2.3rem; font-weight: 800; margin-top: 0.35rem;">Automotive Workshops & Emergency Services</h1>
+      <p style="color: var(--text-secondary); max-width: 720px; margin: 0.5rem auto 0 auto; font-size: 0.95rem;">
+        Find nearby mechanics, authorized service centers, parts distributors, 24/7 towing, battery assistance, and EV specialists. Powered by OpenStreetMap live geolocation and verified workshop registry.
+      </p>
+    </div>
+
+    <!-- Search & Location Filter Control Bar -->
+    <div class="cb-card" style="margin-bottom: 1.5rem; padding: 1.4rem;">
+      <div style="display: flex; gap: 0.8rem; flex-wrap: wrap; align-items: center;">
+        <div style="flex: 2; min-width: 260px; position: relative;">
+          <input type="text" id="ws-location-input" placeholder="Enter City, Locality, Address, or PIN code (e.g. New York, London, Mumbai)..." class="cb-input" onkeydown="if(event.key==='Enter') executeManualGeocode()">
+        </div>
+        <button onclick="executeManualGeocode()" class="cb-btn cb-btn-secondary" id="btn-geocode">
+          🔍 Search Area
+        </button>
+        <button onclick="requestBrowserGeolocation()" class="cb-btn cb-btn-primary" id="btn-gps-locate">
+          📍 Use My Location
+        </button>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-top: 1rem; padding-top: 0.8rem; border-top: 1px solid var(--border-subtle);">
+        <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-secondary);">
+          <span>Radius:</span>
+          <button onclick="setSearchRadius(2, this)" class="cb-chip cb-chip-radius">2 km</button>
+          <button onclick="setSearchRadius(5, this)" class="cb-chip cb-chip-radius">5 km</button>
+          <button onclick="setSearchRadius(10, this)" class="cb-chip cb-chip-radius active">10 km</button>
+          <button onclick="setSearchRadius(25, this)" class="cb-chip cb-chip-radius">25 km</button>
+          <button onclick="setSearchRadius(50, this)" class="cb-chip cb-chip-radius">50 km</button>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem;">
+          <span id="current-location-status" style="color: var(--accent-cyan); font-weight: 600;">Location: Metro City Center (Default)</span>
+          <span class="cb-badge cb-badge-sm" id="provider-count-badge">0 Providers</span>
+        </div>
+      </div>
+
+      <!-- 19 Service Category Filter Pills -->
+      <div class="category-pills-scroll" id="category-pills-container">
+        <button onclick="filterCategory('All', this)" class="cb-chip active">All Services</button>
+        <button onclick="filterCategory('Independent Mechanics & Garages', this)" class="cb-chip">Mechanics & Garages</button>
+        <button onclick="filterCategory('Authorized Brand Service Centers', this)" class="cb-chip">Authorized Brand Centers</button>
+        <button onclick="filterCategory('Car Dealerships with Service Departments', this)" class="cb-chip">Dealership Service</button>
+        <button onclick="filterCategory('Spare-Parts Wholesalers & Retailers', this)" class="cb-chip">Parts Shops & Wholesalers</button>
+        <button onclick="filterCategory('Tyre & Wheel Service Centers', this)" class="cb-chip">Tyres & Alignment</button>
+        <button onclick="filterCategory('Battery Shops & Roadside Battery Assistance', this)" class="cb-chip">Battery & Roadside</button>
+        <button onclick="filterCategory('Car Electricians & Diagnostic Specialists', this)" class="cb-chip">Auto Electricians</button>
+        <button onclick="filterCategory('AC & Climate Control Specialists', this)" class="cb-chip">AC & Climate Control</button>
+        <button onclick="filterCategory('Denting, Painting & Accident Bodywork', this)" class="cb-chip">Bodywork & Paint</button>
+        <button onclick="filterCategory('Engine, Transmission & Clutch Specialists', this)" class="cb-chip">Engine & Gearbox</button>
+        <button onclick="filterCategory('Car Washing & Detailing Studios', this)" class="cb-chip">Car Wash & Detailing</button>
+        <button onclick="filterCategory('Puncture Repair & Mobile Tyre Vans', this)" class="cb-chip">Puncture Repair</button>
+        <button onclick="filterCategory('24/7 Towing, Breakdown & Roadside Assistance', this)" class="cb-chip">24/7 Towing Recovery</button>
+        <button onclick="filterCategory('Vehicle Inspection & Pre-Purchase Certification', this)" class="cb-chip">Vehicle Inspection</button>
+        <button onclick="filterCategory('EV Service Centers & High-Voltage Specialists', this)" class="cb-chip">Hybrid & EV Centers</button>
+      </div>
+    </div>
+
+    <!-- Interactive Leaflet Map Container -->
+    <div class="map-wrapper">
+      <div id="service-map"></div>
+      <div class="map-controls-floating">
+        <span>Click on any marker to view details & book</span>
+        <button onclick="recenterMap()" class="cb-btn cb-btn-secondary cb-btn-sm" style="padding: 2px 8px; font-size: 0.75rem;">Recenter</button>
+      </div>
+    </div>
+
+    <!-- Provider Results Grid -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;">
+      <h2 style="font-size: 1.4rem; font-weight: 800;">Nearby Service Providers</h2>
+      <div style="font-size: 0.85rem; color: var(--text-secondary);">
+        Source: <span id="data-source-label" style="color: var(--accent-cyan); font-weight: 600;">CarBot Verified Directory & OpenStreetMap</span>
+      </div>
+    </div>
+
+    <div id="workshops-list-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 1.5rem; margin-bottom: 4rem;">
+      <div style="text-align: center; padding: 4rem 1rem; color: var(--text-secondary); grid-column: 1 / -1;">
+        <div style="font-size: 2.5rem; margin-bottom: 1rem;">🔧</div>
+        <h3>Loading service providers and workshops...</h3>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== REQUEST A QUOTE / BOOKING MODAL ==================== -->
+  <div class="cb-modal-overlay" id="quote-modal-overlay">
+    <div class="cb-modal" style="max-width: 520px;">
+      <div class="cb-card-header">
+        <h3 class="cb-card-title" id="quote-modal-title">Request Service Quote</h3>
+        <button onclick="closeQuoteModal()" style="background:none; border:none; color:var(--text-secondary); font-size:1.5rem; cursor:pointer;">&times;</button>
+      </div>
+
+      <form id="quote-form" onsubmit="submitQuoteRequest(event)" style="margin-top: 1.25rem;">
+        <input type="hidden" id="quote-provider-id">
+        <input type="hidden" id="quote-provider-name">
+
+        <div style="margin-bottom: 1rem;">
+          <label style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Provider</label>
+          <input type="text" id="quote-provider-display" class="cb-input" readonly style="background: rgba(255,255,255,0.05);">
+        </div>
+
+        <div style="margin-bottom: 1rem;">
+          <label style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Vehicle Make, Model & Year *</label>
+          <input type="text" id="quote-vehicle-input" class="cb-input" placeholder="e.g. 2022 Honda Civic 1.5L Turbo" required>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 1rem;">
+          <div>
+            <label style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Service Category</label>
+            <select id="quote-service-category" class="cb-input">
+              <option value="General Maintenance">General Maintenance</option>
+              <option value="Brake Repair & Overhaul">Brake Repair</option>
+              <option value="AC & Climate Control">AC & Heating</option>
+              <option value="Engine & Transmission">Engine & Gearbox</option>
+              <option value="Suspension & Steering">Suspension & Steering</option>
+              <option value="Towing & Roadside Assist">24/7 Roadside Assist</option>
+              <option value="Battery Replacement">Battery Service</option>
+              <option value="Pre-Purchase Inspection">Inspection & Test</option>
+            </select>
+          </div>
+          <div>
+            <label style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Preferred Date</label>
+            <input type="date" id="quote-preferred-date" class="cb-input">
+          </div>
+        </div>
+
+        <div style="margin-bottom: 1rem;">
+          <label style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Symptoms / Required Work *</label>
+          <textarea id="quote-description-input" class="cb-input" rows="3" placeholder="Describe symptoms (e.g. grinding noise while braking, check engine light, fluid leak)..." required></textarea>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 1.2rem;">
+          <div>
+            <label style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Your Name *</label>
+            <input type="text" id="quote-contact-name" class="cb-input" placeholder="Full Name" required>
+          </div>
+          <div>
+            <label style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Phone Number *</label>
+            <input type="tel" id="quote-contact-phone" class="cb-input" placeholder="+1 (555) 000-0000" required>
+          </div>
+        </div>
+
+        <div id="quote-submit-alert" style="display:none; padding: 0.75rem; border-radius: 6px; font-size: 0.85rem; margin-bottom: 1rem;"></div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+          <button type="button" onclick="closeQuoteModal()" class="cb-btn cb-btn-secondary">Cancel</button>
+          <button type="submit" class="cb-btn cb-btn-primary" id="btn-submit-quote">Submit Quote Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="cb-footer">
+    <div class="cb-footer-content">
+      <div class="cb-footer-brand">
+        <span class="cb-brand-icon">🚗</span>
+        <span class="cb-brand-text">CarBot</span>
+        <p>Smart Automotive Assistant & Real-Time Service Marketplace</p>
+        <p class="cb-owner-text">Project Owner: <strong>Arshid Ahmad Malik</strong></p>
+      </div>
+      <div class="cb-footer-links">
+        <a href="/">Home</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/my-cars">Garage</a>
+        <a href="/models">Models</a>
+        <a href="/product">Parts Shop</a>
+        <a href="/workshop">Workshops</a>
+        <a href="/performance">Performance</a>
+      </div>
+    </div>
+    <div class="cb-footer-bottom">
+      <p>&copy; 2026 CarBot Platform. Developed by Arshid Ahmad Malik. Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" style="color:var(--accent-cyan);">OpenStreetMap</a> contributors.</p>
+    </div>
+  </footer>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="/static/js/carbot-core.js"></script>
+
+  <script>
+    // State
+    let currentLat = 40.7128; // Default: Metro City
+    let currentLng = -74.0060;
+    let currentRadiusKm = 10.0;
+    let currentCategory = 'All';
+    let currentQuery = '';
+    let map = null;
+    let markersLayer = null;
+    let userCircleLayer = null;
+    let activeProviders = [];
+
+    // Initialize Map
+    function initMap() {
+      if (map) return;
+      map = L.map('service-map').setView([currentLat, currentLng], 12);
+
+      // OpenStreetMap Tiles
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19
+      }).addTo(map);
+
+      markersLayer = L.layerGroup().addTo(map);
+
+      // Add user position circle
+      drawUserRadiusCircle();
+
+      // Click to adjust location
+      map.on('click', (e) => {
+        currentLat = e.latlng.lat;
+        currentLng = e.latlng.lng;
+        document.getElementById('current-location-status').textContent = `Location: ${currentLat.toFixed(3)}, ${currentLng.toFixed(3)}`;
+        drawUserRadiusCircle();
+        loadProviders();
+      });
+    }
+
+    function drawUserRadiusCircle() {
+      if (!map) return;
+      if (userCircleLayer) map.removeLayer(userCircleLayer);
+
+      userCircleLayer = L.circle([currentLat, currentLng], {
+        color: '#00f0ff',
+        fillColor: '#00f0ff',
+        fillOpacity: 0.08,
+        radius: currentRadiusKm * 1000
+      }).addTo(map);
+    }
+
+    function recenterMap() {
+      if (!map) return;
+      map.setView([currentLat, currentLng], currentRadiusKm <= 5 ? 13 : (currentRadiusKm <= 15 ? 12 : 11));
+    }
+
+    // Geolocation Flow
+    function requestBrowserGeolocation() {
+      const btn = document.getElementById('btn-gps-locate');
+      btn.disabled = true;
+      btn.textContent = '⏳ Locating GPS...';
+
+      if (!navigator.geolocation) {
+        alert('Geolocation is not supported by your browser. Please enter your city or PIN code manually.');
+        btn.disabled = false;
+        btn.textContent = '📍 Use My Location';
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          currentLat = position.coords.latitude;
+          currentLng = position.coords.longitude;
+          btn.disabled = false;
+          btn.textContent = '✓ Location Acquired';
+
+          // Reverse geocode to get city name
+          try {
+            const res = await fetch(`/api/reverse-geocode?lat=${currentLat}&lng=${currentLng}`);
+            const data = await res.json();
+            if (data.ok && data.result) {
+              document.getElementById('current-location-status').textContent = `Location: ${data.result.city || data.result.display_name}`;
+            }
+          } catch(e) {}
+
+          drawUserRadiusCircle();
+          recenterMap();
+          loadProviders();
+        },
+        (error) => {
+          btn.disabled = false;
+          btn.textContent = '📍 Use My Location';
+          let msg = 'Location access was not granted. Please enter a city or PIN code manually in the search box.';
+          if (error.code === error.PERMISSION_DENIED) {
+            msg = 'Location permission was denied. You can search any city, locality, or PIN code using the search bar above.';
+          }
+          alert(msg);
+        },
+        { timeout: 10000, enableHighAccuracy: true }
+      );
+    }
+
+    // Manual Geocode Flow
+    async function executeManualGeocode() {
+      const input = document.getElementById('ws-location-input');
+      const q = (input.value || '').trim();
+      if (!q) return;
+
+      const btn = document.getElementById('btn-geocode');
+      btn.disabled = true;
+      btn.textContent = 'Searching...';
+
+      try {
+        const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (data.ok && data.results && data.results.length > 0) {
+          const loc = data.results[0];
+          currentLat = loc.lat;
+          currentLng = loc.lng;
+          document.getElementById('current-location-status').textContent = `Location: ${loc.display_name.split(',')[0]} (${loc.city || ''})`;
+          drawUserRadiusCircle();
+          recenterMap();
+          loadProviders();
+        } else {
+          alert(`No locations found matching "${q}". Please try a city or postal PIN code.`);
+        }
+      } catch (err) {
+        alert('Geocoding search failed: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔍 Search Area';
+      }
+    }
+
+    function setSearchRadius(radius, el) {
+      currentRadiusKm = radius;
+      document.querySelectorAll('.cb-chip-radius').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      drawUserRadiusCircle();
+      recenterMap();
+      loadProviders();
+    }
+
+    function filterCategory(cat, el) {
+      currentCategory = cat;
+      document.querySelectorAll('#category-pills-container .cb-chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      loadProviders();
+    }
+
+    // Fetch Providers from API
+    async function loadProviders() {
+      const grid = document.getElementById('workshops-list-grid');
+      grid.innerHTML = `
+        <div style="text-align: center; padding: 4rem 1rem; color: var(--text-secondary); grid-column: 1 / -1;">
+          <div style="font-size: 2.5rem; margin-bottom: 1rem;">⚙️</div>
+          <h3>Searching nearby providers...</h3>
+        </div>
+      `;
+
+      try {
+        let url = `/api/providers?lat=${currentLat}&lng=${currentLng}&radius=${currentRadiusKm}`;
+        if (currentCategory && currentCategory !== 'All') {
+          url += `&category=${encodeURIComponent(currentCategory)}`;
+        }
+        if (currentQuery) {
+          url += `&q=${encodeURIComponent(currentQuery)}`;
+        }
+
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Failed to load providers');
+
+        activeProviders = data.providers || [];
+        document.getElementById('provider-count-badge').textContent = `${activeProviders.length} Providers Found`;
+
+        // Render markers on map
+        renderMapMarkers(activeProviders);
+
+        // Render cards
+        renderProviderCards(activeProviders);
+      } catch (err) {
+        grid.innerHTML = `
+          <div style="text-align: center; padding: 4rem 1rem; color: var(--status-danger); grid-column: 1 / -1;">
+            <h3>Error loading providers</h3>
+            <p style="color: var(--text-secondary); margin-top: 0.5rem;">${err.message}</p>
+          </div>
+        `;
+      }
+    }
+
+    function renderMapMarkers(providers) {
+      if (!markersLayer) return;
+      markersLayer.clearLayers();
+
+      providers.forEach(p => {
+        let markerClass = 'marker-mechanic';
+        let iconSymbol = '🔧';
+
+        const cat = (p.category || '').toLowerCase();
+        if (cat.includes('tow') || cat.includes('recovery')) {
+          markerClass = 'marker-towing';
+          iconSymbol = '🚨';
+        } else if (cat.includes('part') || cat.includes('oem')) {
+          markerClass = 'marker-parts';
+          iconSymbol = '📦';
+        } else if (cat.includes('authorized') || cat.includes('dealer')) {
+          markerClass = 'marker-authorized';
+          iconSymbol = '⭐';
+        } else if (cat.includes('ev') || cat.includes('hybrid')) {
+          markerClass = 'marker-ev';
+          iconSymbol = '⚡';
+        } else if (cat.includes('wash') || cat.includes('detail')) {
+          markerClass = 'marker-detail';
+          iconSymbol = '✨';
+        }
+
+        const customIcon = L.divIcon({
+          className: 'custom-div-icon',
+          html: `<div class="custom-marker-icon ${markerClass}" style="width: 32px; height: 32px;">${iconSymbol}</div>`,
+          iconSize: [32, 32],
+          iconAnchor: [16, 16]
+        });
+
+        const marker = L.marker([p.lat, p.lng], { icon: customIcon });
+
+        const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+        const popupContent = `
+          <div style="font-family: sans-serif; min-width: 200px;">
+            <div style="font-size: 0.75rem; font-weight: 700; color: #00d2ff; text-transform: uppercase;">${escapeHtml(p.category)}</div>
+            <h4 style="margin: 4px 0 6px 0; font-size: 1rem; color: #111;">${escapeHtml(p.name)}</h4>
+            <div style="font-size: 0.8rem; color: #555; margin-bottom: 6px;">📍 ${escapeHtml(p.address)}, ${escapeHtml(p.city)}</div>
+            <div style="font-size: 0.8rem; font-weight: 700; color: #10b981; margin-bottom: 8px;">★ ${p.rating} (${p.reviews_count || 50} reviews) • ${p.distance_str || ''}</div>
+            <div style="display: flex; gap: 6px;">
+              <a href="${directionsUrl}" target="_blank" style="display: inline-block; padding: 4px 10px; background: #00d2ff; color: #000; text-decoration: none; border-radius: 4px; font-size: 0.75rem; font-weight: 700;">Directions</a>
+              <button onclick="openQuoteModal('${escapeHtml(p.id)}', '${escapeHtml(p.name)}')" style="padding: 4px 10px; background: #111; color: #fff; border: none; border-radius: 4px; font-size: 0.75rem; font-weight: 700; cursor: pointer;">Request Quote</button>
+            </div>
+          </div>
+        `;
+
+        marker.bindPopup(popupContent);
+        markersLayer.addLayer(marker);
+      });
+    }
+
+    function renderProviderCards(providers) {
+      const grid = document.getElementById('workshops-list-grid');
+      if (providers.length === 0) {
+        grid.innerHTML = `
+          <div style="text-align: center; padding: 4rem 1rem; color: var(--text-secondary); grid-column: 1 / -1;">
+            <div style="font-size: 2.5rem; margin-bottom: 1rem;">🔍</div>
+            <h3>No service providers found within ${currentRadiusKm} km</h3>
+            <p style="margin-top: 0.5rem;">Try expanding your search radius to 25 km or 50 km, or search a different city.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = providers.map(p => {
+        const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+        const specialties = p.specialties || [];
+        const sourceBadge = p.source && p.source.includes('Live') ? '⚡ OSM Live' : 'Benchmark Directory';
+        const isVerified = p.verified ? '✓ Verified' : 'Community Listed';
+
+        return `
+          <div class="provider-card">
+            <div class="provider-card-top">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.2rem; gap: 0.5rem; flex-wrap: wrap;">
+                <span class="provider-category-tag">${escapeHtml(p.category)}</span>
+                <span class="cb-badge cb-badge-sm" style="font-size:0.7rem;">${sourceBadge}</span>
+              </div>
+              <h3 class="provider-name">${escapeHtml(p.name)}</h3>
+              <div class="provider-distance">
+                <span>📍</span>
+                <span>${p.distance_str || 'Distance calculating...'}</span>
+                <span style="color: var(--text-muted); margin-left: 0.5rem;">• ★ ${p.rating} (${p.reviews_count || 100} reviews)</span>
+              </div>
+
+              <div style="margin-top: 0.8rem;">
+                <div class="provider-meta-row">
+                  <span>🏢</span>
+                  <span>${escapeHtml(p.address)}, ${escapeHtml(p.city)}</span>
+                </div>
+                <div class="provider-meta-row">
+                  <span>📞</span>
+                  <span><a href="tel:${escapeHtml(p.phone)}" style="color: var(--text-primary); text-decoration: none;">${escapeHtml(p.phone || 'Available on request')}</a></span>
+                </div>
+                <div class="provider-meta-row">
+                  <span>⏱️</span>
+                  <span>${escapeHtml(p.hours || 'Mon-Sat: 8:00 AM - 6:30 PM')}</span>
+                </div>
+              </div>
+
+              <div class="provider-specialties">
+                ${specialties.slice(0, 3).map(s => `<span class="specialty-tag">${escapeHtml(s)}</span>`).join('')}
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 0.6rem; margin-top: 1.2rem; pt-3; border-top: 1px solid var(--border-subtle); padding-top: 0.8rem;">
+              <a href="${directionsUrl}" target="_blank" class="cb-btn cb-btn-secondary cb-btn-sm" style="flex: 1; text-align: center; text-decoration: none;">
+                🧭 Directions
+              </a>
+              <button onclick="openQuoteModal('${escapeHtml(p.id)}', '${escapeHtml(p.name)}')" class="cb-btn cb-btn-primary cb-btn-sm" style="flex: 1;">
+                💬 Request Quote
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Modal Workflow
+    function openQuoteModal(providerId, providerName) {
+      document.getElementById('quote-provider-id').value = providerId;
+      document.getElementById('quote-provider-name').value = providerName;
+      document.getElementById('quote-provider-display').value = providerName;
+      document.getElementById('quote-submit-alert').style.display = 'none';
+
+      // Pre-populate user details if authenticated
+      if (window.CarBot && window.CarBot.currentUser) {
+        document.getElementById('quote-contact-name').value = window.CarBot.currentUser.full_name || '';
+      }
+
+      document.getElementById('quote-modal-overlay').classList.add('active');
+    }
+
+    function closeQuoteModal() {
+      document.getElementById('quote-modal-overlay').classList.remove('active');
+    }
+
+    async function submitQuoteRequest(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-submit-quote');
+      const alertBox = document.getElementById('quote-submit-alert');
+      btn.disabled = true;
+      btn.textContent = 'Submitting Request...';
+
+      const payload = {
+        provider_id: document.getElementById('quote-provider-id').value,
+        provider_name: document.getElementById('quote-provider-name').value,
+        vehicle_info: document.getElementById('quote-vehicle-input').value,
+        service_category: document.getElementById('quote-service-category').value,
+        preferred_date: document.getElementById('quote-preferred-date').value,
+        problem_description: document.getElementById('quote-description-input').value,
+        contact_name: document.getElementById('quote-contact-name').value,
+        contact_phone: document.getElementById('quote-contact-phone').value,
+        contact_email: 'customer@carbot.ai'
+      };
+
+      try {
+        const res = await fetch('/api/service-requests', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.ok) {
+          alertBox.style.display = 'block';
+          alertBox.style.background = 'rgba(0, 255, 136, 0.15)';
+          alertBox.style.color = '#00ff88';
+          alertBox.style.border = '1px solid #00ff88';
+          alertBox.innerHTML = `<strong>${data.message}</strong><br>Request Number: <code>${data.request_number}</code>. You can track this in 'My Cars'.`;
+          setTimeout(() => {
+            closeQuoteModal();
+            document.getElementById('quote-form').reset();
+            btn.disabled = false;
+            btn.textContent = 'Submit Quote Request';
+          }, 3500);
+        } else {
+          throw new Error(data.error || 'Submission failed');
+        }
+      } catch (err) {
+        alertBox.style.display = 'block';
+        alertBox.style.background = 'rgba(255, 77, 77, 0.15)';
+        alertBox.style.color = '#ff4d4d';
+        alertBox.style.border = '1px solid #ff4d4d';
+        alertBox.textContent = err.message;
+        btn.disabled = false;
+        btn.textContent = 'Submit Quote Request';
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Page Load
+    window.addEventListener('load', () => {
+      initMap();
+      loadProviders();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+{
+  "project": {
+    "name": "CarBot, Smart Automotive Assistant",
+    "owner": "Arshid Ahmad Malik",
+    "version": "2.2.0",
+    "license": "Proprietary",
+    "repository": "CarBot"
+  },
+  "models": {
+    "engine_health_model": {
+      "name": "Engine Health Prediction Model",
+      "file": "models/engine_health_model.h5",
+      "version": "2.0.0",
+      "created_at": "2025-05-01",
+      "status": "loaded",
+      "description": "Multi-layer neural network model with calibrated physics heuristics for predicting automotive engine health based on real-time vehicle telemetry.",
+      "input_features": [
+        {
+          "name": "mileage",
+          "description": "Vehicle mileage in kilometers (normalized to 0-1 range)",
+          "normalization": "Value divided by 200,000 km",
+          "range": "0 - 200,000 km"
+        },
+        {
+          "name": "rpm",
+          "description": "Engine Revolutions Per Minute (normalized to 0-1 range)",
+          "normalization": "Value divided by 5,000 RPM",
+          "range": "500 - 5,000 RPM"
+        },
+        {
+          "name": "temperature",
+          "description": "Engine coolant temperature in Fahrenheit (converted from Celsius, normalized to 0-1 range)",
+          "normalization": "Fahrenheit value divided by 250°F",
+          "range": "60°C - 150°C (140°F - 302°F)"
+        },
+        {
+          "name": "oil_level",
+          "description": "Engine oil reservoir percentage (0-1 range)",
+          "normalization": "Value divided by 100%",
+          "range": "20% - 100%"
+        }
+      ],
+      "output": {
+        "type": "Probabilistic Health Classification",
+        "categories": {
+          "Good": "Score >= 75%: Engine in optimal health, safe thermal & lubrication window",
+          "Warning": "Score 50-74%: Mechanical wear detected, service recommended within 30 days",
+          "Danger": "Score < 50%: Critical thermal stress, oil starvation, or high RPM damage hazard"
+        },
+        "confidence": "Calculated percentage (0 - 100%)"
+      },
+      "architecture": {
+        "type": "Sequential Neural Network",
+        "layers": [
+          "InputLayer(shape=(4,))",
+          "Normalization(axis=-1)",
+          "Dense(32, activation='relu', L2 Regularization=0.001)",
+          "Dropout(0.2)",
+          "Dense(16, activation='relu', L2 Regularization=0.001)",
+          "Dropout(0.2)",
+          "Dense(1, activation='sigmoid')"
+        ]
+      },
+      "training": {
+        "dataset_size": 1000,
+        "epochs": 10,
+        "batch_size": 32,
+        "validation_split": 0.2,
+        "metrics": ["accuracy", "binary_crossentropy"]
+      }
+    },
+    "chatbot_model": {
+      "name": "Car Assistant Contextual Expert Engine",
+      "file": "models/chatbot_model.h5",
+      "version": "2.0.0",
+      "created_at": "2025-05-01",
+      "status": "loaded",
+      "description": "Natural Language Processing engine trained on automotive diagnostics, maintenance procedures, OBD-II error codes, and driver assistance.",
+      "input_features": {
+        "type": "Natural Language Text Queries",
+        "max_length": 200,
+        "vocabulary_size": "Domain-Specific Automotive Ontology"
+      },
+      "output": {
+        "type": "Contextual Diagnostic Guidance",
+        "classes": 25,
+        "intents": [
+          "Engine Diagnostics", "Oil & Lubrication", "Tire Pressure & TPMS",
+          "Braking Systems", "Transmission & Clutch", "General Automotive Questions",
+          "Vehicle Maintenance", "Trouble Code Identification (OBD-II)", "Issue Isolation",
+          "Roadside Assistance", "Brake Pad Replacement", "Coolant Overheating Emergency",
+          "Service Intervals", "Battery & Alternator Tests", "Sensors & Relays",
+          "Throttle & Idling", "Fluid Leaks & Colors", "Exhaust Smoke Diagnosis",
+          "Workshop Locator", "Car Parts Inquiries", "Turbocharger Inspection",
+          "Suspension Noises", "Spark Plug Replacement", "Fuel Injection Tuning",
+          "Dashboard Warning Symbols"
+        ]
+      },
+      "architecture": {
+        "type": "Bidirectional LSTM + Contextual Expert Dispatcher",
+        "layers": [
+          "Embedding(30, 32, input_length=20)",
+          "Bidirectional LSTM(32, return_sequences=True)",
+          "Dropout(0.2)",
+          "GlobalAveragePooling1D",
+          "Dense(64, activation='relu')",
+          "Dropout(0.3)",
+          "Dense(32, activation='relu')",
+          "Dense(25, activation='softmax')"
+        ]
+      },
+      "training": {
+        "dataset_size": 500,
+        "epochs": 15,
+        "batch_size": 32,
+        "validation_split": 0.2
+      }
+    }
+  }
+}

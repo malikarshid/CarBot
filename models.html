@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Machine Learning Models & AI Architecture - CarBot</title>
+  <link rel="stylesheet" href="/static/css/carbot-theme.css">
+</head>
+<body>
+
+  <!-- ==================== NAVIGATION BAR ==================== -->
+  <nav class="cb-navbar" role="navigation" aria-label="Main Navigation">
+    <a href="/" class="cb-brand">
+      <span class="cb-brand-icon">🚗</span>
+      <div>
+        <span class="cb-brand-text">CarBot</span>
+        <span class="cb-brand-badge">AI LABS</span>
+      </div>
+    </a>
+
+    <button class="cb-nav-toggle" onclick="window.CarBot.toggleMobileNav()" aria-label="Toggle Navigation">☰</button>
+
+    <ul class="cb-nav-menu" id="cb-nav-menu">
+      <li><a href="/" class="cb-nav-link">Home</a></li>
+      <li><a href="/dashboard" class="cb-nav-link">Dashboard</a></li>
+      <li><a href="/my-cars" class="cb-nav-link">My Cars</a></li>
+      <li><a href="/models" class="cb-nav-link active">AI Models</a></li>
+      <li><a href="/product" class="cb-nav-link">Parts Shop</a></li>
+      <li><a href="/workshop" class="cb-nav-link">Workshops</a></li>
+      <li><a href="/performance" class="cb-nav-link">Performance</a></li>
+    </ul>
+
+    <div class="cb-nav-actions">
+      <select class="cb-theme-select" aria-label="Appearance Mode">
+        <option value="dark">🌙 Dark Mode</option>
+        <option value="light">☀️ Light Mode</option>
+        <option value="warm">🕯️ Eye Protection</option>
+        <option value="auto">💻 Auto (OS)</option>
+      </select>
+
+      <button onclick="window.CarBot.toggleCart()" class="cb-btn cb-btn-secondary cb-btn-sm" style="position: relative;" aria-label="View Shopping Cart">
+        🛒
+        <span class="cb-cart-count" style="display: none; position: absolute; top: -6px; right: -6px; background: var(--accent-cyan); color: #000; border-radius: 10px; padding: 2px 6px; font-size: 0.7rem; font-weight: 800;">0</span>
+      </button>
+
+      <div id="cb-nav-auth-slot">
+        <a href="/login" class="cb-btn cb-btn-sm cb-btn-secondary">Login</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ==================== AI MODELS CONTENT ==================== -->
+  <main class="cb-container">
+    <div style="text-align: center; margin-bottom: 2.5rem;">
+      <span style="font-family: var(--font-tech); color: var(--accent-cyan); letter-spacing: 0.15em; text-transform: uppercase;">Neural Architectures & Inference Engines</span>
+      <h1 style="font-family: var(--font-display); font-size: 2.4rem; font-weight: 800;">CarBot AI & ML Models</h1>
+      <p style="color: var(--text-secondary); max-width: 640px; margin: 0.5rem auto 0 auto;">
+        Transparent technical documentation of the machine learning pipelines, topology layers, input features, and inference backends powering CarBot.
+      </p>
+    </div>
+
+    <!-- Models Container Grid -->
+    <div id="models-display-container" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 2rem;">
+      <div style="text-align: center; padding: 4rem 1rem; color: var(--text-secondary); grid-column: 1 / -1;">
+        <div style="font-size: 2.5rem; margin-bottom: 1rem;">🧠</div>
+        <h3>Loading AI model architecture schemas...</h3>
+      </div>
+    </div>
+
+    <!-- Interactive API Test Bench -->
+    <section style="margin-top: 3.5rem;">
+      <div class="cb-card">
+        <div class="cb-card-header">
+          <h3 class="cb-card-title">🧪 Live Neural Inference API Test Bench</h3>
+          <span class="cb-badge cb-badge-good">POST /api/predict-engine-health</span>
+        </div>
+        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.25rem;">
+          Submit test raw JSON payloads directly to the prediction endpoint to inspect the tensor normalization and probability outputs.
+        </p>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start;">
+          <div>
+            <label for="json-payload-editor" class="cb-label">REQUEST PAYLOAD (JSON):</label>
+            <textarea id="json-payload-editor" class="cb-textarea" style="font-family: monospace; font-size: 0.85rem; height: 160px;">
+{
+  "mileage": 60000,
+  "rpm": 2400,
+  "temperature": 88,
+  "oil_level": 92
+}</textarea>
+            <button onclick="executeApiTest()" class="cb-btn cb-btn-primary cb-btn-sm" style="margin-top: 0.75rem;">
+              Send Request &rarr;
+            </button>
+          </div>
+
+          <div>
+            <label class="cb-label">RESPONSE (JSON):</label>
+            <pre id="api-test-response" style="background: rgba(0,0,0,0.4); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 1rem; font-family: monospace; font-size: 0.82rem; color: var(--accent-cyan); overflow: auto; max-height: 200px;">
+Click "Send Request" to test endpoint...</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== SLIDE-OUT CART DRAWER ==================== -->
+  <div class="cb-cart-overlay" id="cb-cart-overlay" onclick="window.CarBot.toggleCart()"></div>
+  <aside class="cb-cart-drawer" id="cb-cart-drawer">
+    <div class="cb-cart-header">
+      <h3 style="font-family: var(--font-display); font-size: 1.15rem; color: var(--accent-cyan); display: flex; align-items: center; gap: 0.5rem;">
+        🛒 Shopping Cart
+      </h3>
+      <button onclick="window.CarBot.toggleCart()" style="background:none; border:none; color:var(--text-secondary); font-size:1.5rem; cursor:pointer;">&times;</button>
+    </div>
+    <div class="cb-cart-body" id="cb-cart-items-container"></div>
+    <div class="cb-cart-footer">
+      <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">
+        <span>Subtotal</span>
+        <span id="cb-cart-subtotal">$0.00</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700; color: var(--text-primary);">
+        <span>Total (incl. tax)</span>
+        <span id="cb-cart-total" style="color: var(--accent-cyan);">$0.00</span>
+      </div>
+      <button onclick="window.CarBot.checkout()" class="cb-btn cb-btn-primary" style="width: 100%;">
+        Confirm Simulated Order &rarr;
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== UNIFIED FLOATING CHATBOT ==================== -->
+  <button class="cb-chat-toggle" onclick="window.CarBot.toggleChat()" aria-label="Open Automotive Assistant">
+    💬
+  </button>
+  <div class="cb-chatbox" id="cb-chatbox">
+    <div class="cb-chat-header">
+      <h4>🚗 CarBot Assistant</h4>
+      <button onclick="window.CarBot.toggleChat()" style="background:none; border:none; color:var(--text-secondary); font-size:1.4rem; cursor:pointer;">&times;</button>
+    </div>
+    <div class="cb-chat-messages" id="cb-chat-messages">
+      <div class="cb-chat-bubble bot">
+        <strong>CarBot Architecture Specialist:</strong> Ask me about the neural network layers, LSTM sequence classification, or physics normalization!
+      </div>
+    </div>
+    <div class="cb-chat-suggestions">
+      <span class="cb-chip" onclick="window.CarBot.sendChatMessage('Explain engine health model features')">Input Features</span>
+      <span class="cb-chip" onclick="window.CarBot.sendChatMessage('What is the LSTM chatbot architecture?')">Chatbot Model</span>
+    </div>
+    <div class="cb-chat-input-bar">
+      <input type="text" id="cb-chat-input" placeholder="Ask about AI models or neural architectures...">
+      <button onclick="window.CarBot.sendChatMessage()" class="cb-btn cb-btn-primary cb-btn-sm">Send</button>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="/static/js/carbot-core.js"></script>
+  <script>
+    async function loadModelInfo() {
+      const container = document.getElementById('models-display-container');
+      try {
+        const res = await fetch('/api/model-info');
+        const data = await res.json();
+
+        if (!data.models) {
+          container.innerHTML = `<div style="text-align:center; padding:3rem; color:#ef4444; grid-column:1/-1;">Model schemas unavailable.</div>`;
+          return;
+        }
+
+        container.innerHTML = Object.keys(data.models).map(key => {
+          const m = data.models[key];
+          return `
+            <div class="cb-card">
+              <div class="cb-card-header">
+                <div>
+                  <h3 class="cb-card-title">${m.name}</h3>
+                  <span style="font-size: 0.78rem; color: var(--text-muted);">Version ${m.version} &bull; ${m.file}</span>
+                </div>
+                <span class="cb-badge cb-badge-good">${m.status.toUpperCase()}</span>
+              </div>
+
+              <p style="font-size: 0.88rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 1.25rem;">
+                ${m.description}
+              </p>
+
+              <!-- Runtime Backend -->
+              ${m.runtime_backend ? `
+                <div style="padding: 0.6rem 0.85rem; background: rgba(0, 229, 255, 0.08); border: 1px solid var(--border-color); border-radius: 6px; font-size: 0.82rem; color: var(--accent-cyan); margin-bottom: 1.25rem;">
+                  <strong>Runtime Engine:</strong> ${m.runtime_backend}
+                </div>
+              ` : ''}
+
+              <!-- Architecture Section -->
+              <div style="margin-bottom: 1.25rem;">
+                <h4 style="font-family: var(--font-tech); color: var(--text-primary); font-size: 0.9rem; margin-bottom: 0.5rem; letter-spacing: 0.05em;">
+                  NETWORK TOPOLOGY (${m.architecture.type})
+                </h4>
+                <div style="background: rgba(0,0,0,0.3); border-radius: 6px; padding: 0.75rem; font-family: monospace; font-size: 0.8rem; color: var(--accent-cyan); line-height: 1.6;">
+                  ${m.architecture.layers.map((l, i) => `<div>&bull; Layer ${i + 1}: ${l}</div>`).join('')}
+                </div>
+              </div>
+
+              <!-- Input Features -->
+              <div style="margin-bottom: 1.25rem;">
+                <h4 style="font-family: var(--font-tech); color: var(--text-primary); font-size: 0.9rem; margin-bottom: 0.5rem; letter-spacing: 0.05em;">
+                  INPUT FEATURES & RANGES
+                </h4>
+                ${Array.isArray(m.input_features) ? `
+                  <div style="font-size: 0.82rem; color: var(--text-secondary);">
+                    ${m.input_features.map(f => `
+                      <div style="padding: 0.4rem 0; border-bottom: 1px solid var(--border-subtle);">
+                        <strong style="color: var(--text-primary); text-transform: uppercase;">${f.name}</strong>: ${f.description}
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">${f.normalization} (${f.range || ''})</div>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : `
+                  <div style="font-size: 0.82rem; color: var(--text-secondary); background: rgba(0,0,0,0.2); padding: 0.5rem; border-radius: 6px;">
+                    <div>Type: ${m.input_features.type}</div>
+                    <div>Max Sequence Length: ${m.input_features.max_length}</div>
+                    <div>Vocabulary: ${m.input_features.vocabulary_size}</div>
+                  </div>
+                `}
+              </div>
+
+              <!-- Training Metadata -->
+              <div style="border-top: 1px solid var(--border-subtle); padding-top: 0.75rem; display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--text-muted); flex-wrap: wrap; gap: 0.5rem;">
+                <span>Samples: ${m.training.dataset_size}</span>
+                <span>Epochs: ${m.training.epochs}</span>
+                <span>Batch Size: ${m.training.batch_size}</span>
+                <span>Validation Split: ${(m.training.validation_split * 100)}%</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        container.innerHTML = `<div style="text-align:center; padding:3rem; color:#ef4444; grid-column:1/-1;">Error loading model schemas.</div>`;
+      }
+    }
+
+    async function executeApiTest() {
+      const editor = document.getElementById('json-payload-editor');
+      const responseEl = document.getElementById('api-test-response');
+      responseEl.textContent = "Executing POST /api/predict-engine-health...";
+
+      try {
+        const payload = JSON.parse(editor.value);
+        const res = await fetch('/api/predict-engine-health', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        responseEl.textContent = JSON.stringify(data, null, 2);
+      } catch (e) {
+        responseEl.textContent = "Error: Invalid JSON or network failure: " + e.message;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadModelInfo);
+  </script>
+</body>
+</html>

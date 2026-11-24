@@ -1,0 +1,24 @@
+# Auto detect text files and perform LF normalization in the repository
+* text=auto
+
+# Source code files - preserve LF in Git repository, native CRLF on Windows checkout
+*.py text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.example text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+
+# Binary media and model files - do not touch line endings
+*.h5 binary
+*.jpeg binary
+*.jpg binary
+*.png binary
+*.mp4 binary
+*.db binary
+*.sqlite binary
+*.sqlite3 binary

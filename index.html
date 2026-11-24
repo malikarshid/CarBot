@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>CarBot - Smart Automotive Assistant | Owner: Arshid Ahmad Malik</title>
+  <meta name="description" content="CarBot is a state-of-the-art smart automotive platform featuring 3D vehicle inspection, real-time AI engine health prediction, digital garage management, and workshop locator.">
+
+  <link rel="stylesheet" href="/static/css/carbot-theme.css">
+  <!-- Three.js for 3D Vehicle WebGL rendering -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+  <!-- ==================== NAVIGATION BAR ==================== -->
+  <nav class="cb-navbar" role="navigation" aria-label="Main Navigation">
+    <a href="/" class="cb-brand">
+      <span class="cb-brand-icon">🚗</span>
+      <div>
+        <span class="cb-brand-text">CarBot</span>
+        <span class="cb-brand-badge">PRO</span>
+      </div>
+    </a>
+
+    <button class="cb-nav-toggle" onclick="window.CarBot.toggleMobileNav()" aria-label="Toggle Navigation">☰</button>
+
+    <ul class="cb-nav-menu" id="cb-nav-menu">
+      <li><a href="/" class="cb-nav-link active">Home</a></li>
+      <li><a href="/dashboard" class="cb-nav-link">Dashboard</a></li>
+      <li><a href="/my-cars" class="cb-nav-link">My Cars</a></li>
+      <li><a href="/models" class="cb-nav-link">AI Models</a></li>
+      <li><a href="/product" class="cb-nav-link">Parts Shop</a></li>
+      <li><a href="/workshop" class="cb-nav-link">Workshops</a></li>
+      <li><a href="/performance" class="cb-nav-link">Performance</a></li>
+    </ul>
+
+    <div class="cb-nav-actions">
+      <!-- Theme Selection Dropdown -->
+      <select class="cb-theme-select" aria-label="Appearance Mode">
+        <option value="dark">🌙 Dark Mode</option>
+        <option value="light">☀️ Light Mode</option>
+        <option value="warm">🕯️ Eye Protection</option>
+        <option value="auto">💻 Auto (OS)</option>
+      </select>
+
+      <!-- Cart Button with Counter -->
+      <button onclick="window.CarBot.toggleCart()" class="cb-btn cb-btn-secondary cb-btn-sm" style="position: relative;" aria-label="View Shopping Cart">
+        🛒
+        <span class="cb-cart-count" style="display: none; position: absolute; top: -6px; right: -6px; background: var(--accent-cyan); color: #000; border-radius: 10px; padding: 2px 6px; font-size: 0.7rem; font-weight: 800;">0</span>
+      </button>
+
+      <!-- User Auth Slot (populated dynamically by carbot-core.js) -->
+      <div id="cb-nav-auth-slot">
+        <a href="/login" class="cb-btn cb-btn-sm cb-btn-secondary">Login</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ==================== CINEMATIC 3D HERO SECTION ==================== -->
+  <section class="cb-hero">
+    <!-- WebGL Canvas Host -->
+    <div id="cb-3d-canvas-container"></div>
+
+    <!-- Fallback if WebGL unavailable -->
+    <div id="cb-webgl-fallback" class="cb-webgl-fallback">
+      <h3>3D Graphics Hardware Acceleration</h3>
+      <p style="color: var(--text-secondary); margin-top: 0.5rem;">WebGL is initializing or hardware acceleration is limited. Interactive vehicle controls remain fully active.</p>
+    </div>
+
+    <!-- Hero Content Overlay -->
+    <div class="cb-hero-overlay">
+      <span class="cb-hero-tagline">SMART AUTOMOTIVE INTELLIGENCE PLATFORM</span>
+      <h1 class="cb-hero-title">Precision Diagnostics & 3D Vehicle Telemetry</h1>
+      <p class="cb-hero-sub">
+        Monitor real-time engine vitals, predict mechanical wear before failures occur, manage your personal garage, and access certified automotive workshops worldwide.
+      </p>
+      <div class="cb-hero-cta-group">
+        <a href="/dashboard" class="cb-btn cb-btn-primary">Launch Diagnostics Dashboard &rarr;</a>
+        <a href="/my-cars" class="cb-btn cb-btn-secondary">Open My Digital Garage</a>
+      </div>
+    </div>
+
+    <!-- 3D Vehicle Camera Hotspot Switcher -->
+    <div class="cb-3d-controls-overlay">
+      <button class="cb-hotspot-btn active" data-hotspot="overview">🌐 Full Profile</button>
+      <button class="cb-hotspot-btn" data-hotspot="engine">⚡ Engine Bay</button>
+      <button class="cb-hotspot-btn" data-hotspot="wheels">🏎️ Wheels & Brakes</button>
+      <button class="cb-hotspot-btn" data-hotspot="aero">💨 Aerodynamics</button>
+      <button class="cb-hotspot-btn" data-hotspot="cockpit">🎛️ Cockpit</button>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN FEATURES GRID ==================== -->
+  <main class="cb-container">
+    <div style="text-align: center; margin-bottom: 3rem;">
+      <span style="font-family: var(--font-tech); color: var(--accent-cyan); letter-spacing: 0.2em; font-size: 0.95rem; text-transform: uppercase;">Engineered For Driving Excellence</span>
+      <h2 style="font-family: var(--font-display); font-size: 2.2rem; margin-top: 0.5rem;">Intelligent Automotive Capabilities</h2>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.75rem;">
+
+      <!-- Feature 1: Engine Diagnostics -->
+      <div class="cb-card">
+        <div class="cb-card-header">
+          <h3 class="cb-card-title">🔍 Predictive AI Diagnostics</h3>
+          <span class="cb-badge cb-badge-good">Active ML</span>
+        </div>
+        <p style="color: var(--text-secondary); margin-bottom: 1.25rem;">
+          Neural network inference combined with physical telemetry models. Analyzes RPM powerbands, thermal stress, oil lubrication levels, and mileage decay to diagnose engine risks.
+        </p>
+        <div style="margin-bottom: 1.25rem; padding: 0.75rem; background: rgba(0,0,0,0.25); border-radius: 8px; font-size: 0.85rem; color: var(--accent-cyan);">
+          ✓ Dual Neural Network & Calibrated Heuristic<br>
+          ✓ Factor Degradation & Risk Attribution<br>
+          ✓ Actionable Mechanical Recommendations
+        </div>
+        <a href="/dashboard" class="cb-btn cb-btn-secondary cb-btn-sm" style="width: 100%;">Run Live Diagnostic &rarr;</a>
+      </div>
+
+      <!-- Feature 2: Digital Garage -->
+      <div class="cb-card">
+        <div class="cb-card-header">
+          <h3 class="cb-card-title">🚗 Digital Vehicle Garage</h3>
+          <span class="cb-badge cb-badge-good">SQLite Store</span>
+        </div>
+        <p style="color: var(--text-secondary); margin-bottom: 1.25rem;">
+          Track your personal fleet of vehicles in persistent local storage. Log mileage, service reminders, engine specs, color, and run on-demand health inspections on any car.
+        </p>
+        <div style="margin-bottom: 1.25rem; padding: 0.75rem; background: rgba(0,0,0,0.25); border-radius: 8px; font-size: 0.85rem; color: var(--accent-cyan);">
+          ✓ Complete Vehicle CRUD Persistence<br>
+          ✓ Instant 1-Click Health Scan<br>
+          ✓ Multi-Car Telemetry Comparisons
+        </div>
+        <a href="/my-cars" class="cb-btn cb-btn-secondary cb-btn-sm" style="width: 100%;">Manage Garage &rarr;</a>
+      </div>
+
+      <!-- Feature 3: Workshop Locator -->
+      <div class="cb-card">
+        <div class="cb-card-header">
+          <h3 class="cb-card-title">📍 Certified Workshop Locator</h3>
+          <span class="cb-badge cb-badge-good">GPS & Search</span>
+        </div>
+        <p style="color: var(--text-secondary); margin-bottom: 1.25rem;">
+          Find verified mechanics, dyno tuning shops, and EV specialists nearby. Calculates real road distance with the Haversine formula and provides direct Google Maps navigation.
+        </p>
+        <div style="margin-bottom: 1.25rem; padding: 0.75rem; background: rgba(0,0,0,0.25); border-radius: 8px; font-size: 0.85rem; color: var(--accent-cyan);">
+          ✓ Automated Geolocation Proximity<br>
+          ✓ Verified Mechanics, Dyno & EV Specialists<br>
+          ✓ One-Tap Turn-by-Turn Navigation
+        </div>
+        <a href="/workshop" class="cb-btn cb-btn-secondary cb-btn-sm" style="width: 100%;">Locate Garages &rarr;</a>
+      </div>
+
+      <!-- Feature 4: High-Performance Parts Shop -->
+      <div class="cb-card">
+        <div class="cb-card-header">
+          <h3 class="cb-card-title">🛒 Genuine Parts Catalog</h3>
+          <span class="cb-badge cb-badge-good">Interactive Cart</span>
+        </div>
+        <p style="color: var(--text-secondary); margin-bottom: 1.25rem;">
+          Browse OEM and racing components: ceramic brake pads, full synthetic motor oils, iridium spark plugs, and Bluetooth OBD2 telemetrics scanners with checkout simulation.
+        </p>
+        <div style="margin-bottom: 1.25rem; padding: 0.75rem; background: rgba(0,0,0,0.25); border-radius: 8px; font-size: 0.85rem; color: var(--accent-cyan);">
+          ✓ Vehicle Compatibility Matching<br>
+          ✓ Dynamic Slide-Out Shopping Cart<br>
+          ✓ Server-Side Price & Tax Validation
+        </div>
+        <a href="/product" class="cb-btn cb-btn-secondary cb-btn-sm" style="width: 100%;">Shop Parts &rarr;</a>
+      </div>
+
+      <!-- Feature 5: AI Chatbot Assistant -->
+      <div class="cb-card">
+        <div class="cb-card-header">
+          <h3 class="cb-card-title">💬 24/7 Automotive AI Agent</h3>
+          <span class="cb-badge cb-badge-good">Expert Fallback</span>
+        </div>
+        <p style="color: var(--text-secondary); margin-bottom: 1.25rem;">
+          Consult our specialized assistant for OBD-II error codes, strange noises, brake squeal diagnosis, fluid viscosity guidelines, and roadside emergency steps.
+        </p>
+        <div style="margin-bottom: 1.25rem; padding: 0.75rem; background: rgba(0,0,0,0.25); border-radius: 8px; font-size: 0.85rem; color: var(--accent-cyan);">
+          ✓ External LLM API (Gemini/OpenAI/Groq)<br>
+          ✓ Zero-Config Intelligent Rule Fallback<br>
+          ✓ Secure Server Proxy (No Keys in Frontend)
+        </div>
+        <button onclick="window.CarBot.toggleChat()" class="cb-btn cb-btn-secondary cb-btn-sm" style="width: 100%;">Open CarBot Chat &rarr;</button>
+      </div>
+
+      <!-- Feature 6: Model Architecture Explorer -->
+      <div class="cb-card">
+        <div class="cb-card-header">
+          <h3 class="cb-card-title">🧠 AI Model Explorer</h3>
+          <span class="cb-badge cb-badge-good">Transparent Specs</span>
+        </div>
+        <p style="color: var(--text-secondary); margin-bottom: 1.25rem;">
+          Inspect neural network layers, input feature normalizations, dropout regularization rates, and live operational status of all machine learning models.
+        </p>
+        <div style="margin-bottom: 1.25rem; padding: 0.75rem; background: rgba(0,0,0,0.25); border-radius: 8px; font-size: 0.85rem; color: var(--accent-cyan);">
+          ✓ Sequential Dense & LSTM Topology<br>
+          ✓ Real-Time Runtime Backend Verification<br>
+          ✓ Full Dataset Feature Documentation
+        </div>
+        <a href="/models" class="cb-btn cb-btn-secondary cb-btn-sm" style="width: 100%;">View Model Architectures &rarr;</a>
+      </div>
+
+    </div>
+
+    <!-- ==================== QUICK INTERACTIVE HEALTH DEMO ==================== -->
+    <section style="margin-top: 4rem;">
+      <div class="cb-card" style="border-color: var(--accent-cyan); background: radial-gradient(circle at top right, rgba(0, 229, 255, 0.08) 0%, var(--bg-card) 70%);">
+        <div class="cb-card-header">
+          <h3 class="cb-card-title">⚡ Instant Diagnostic Telemetry Test</h3>
+          <span class="cb-badge cb-badge-good">Live API</span>
+        </div>
+        <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+          Test CarBot's engine diagnostics right now with real vehicle metrics. Click a preset scenario to evaluate engine condition:
+        </p>
+
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.5rem;">
+          <button onclick="runQuickDemo(50000, 2500, 85, 90)" class="cb-btn cb-btn-sm cb-btn-primary">✓ Healthy Cruiser</button>
+          <button onclick="runQuickDemo(110000, 3200, 102, 65)" class="cb-btn cb-btn-sm cb-btn-secondary">⚠ Warm / Elevated Load</button>
+          <button onclick="runQuickDemo(160000, 4400, 128, 25)" class="cb-btn cb-btn-sm cb-btn-danger">✗ Critical Overheating</button>
+        </div>
+
+        <div id="cb-demo-result-card" style="display: none; padding: 1.25rem; border-radius: 10px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color);">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+              <span id="cb-demo-status-icon" style="font-size: 1.6rem;">✓</span>
+              <div>
+                <h4 id="cb-demo-status-text" style="font-family: var(--font-display); font-size: 1.2rem;">Good</h4>
+                <span id="cb-demo-source" style="font-size: 0.75rem; color: var(--text-muted);">Calibrated Dataset Inference Engine</span>
+              </div>
+            </div>
+            <div style="text-align: right;">
+              <div id="cb-demo-score" style="font-family: var(--font-display); font-size: 1.8rem; font-weight: 800; color: var(--accent-cyan);">92%</div>
+              <span style="font-size: 0.75rem; color: var(--text-secondary);">CONFIDENCE</span>
+            </div>
+          </div>
+          <p id="cb-demo-message" style="color: var(--text-primary); font-size: 0.92rem; line-height: 1.5; margin-bottom: 0.75rem;"></p>
+          <div id="cb-demo-risks" style="font-size: 0.85rem; color: #fca5a5;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== SLIDE-OUT CART DRAWER ==================== -->
+  <div class="cb-cart-overlay" id="cb-cart-overlay" onclick="window.CarBot.toggleCart()"></div>
+  <aside class="cb-cart-drawer" id="cb-cart-drawer">
+    <div class="cb-cart-header">
+      <h3 style="font-family: var(--font-display); font-size: 1.15rem; color: var(--accent-cyan); display: flex; align-items: center; gap: 0.5rem;">
+        🛒 Shopping Cart
+      </h3>
+      <button onclick="window.CarBot.toggleCart()" style="background:none; border:none; color:var(--text-secondary); font-size:1.5rem; cursor:pointer;">&times;</button>
+    </div>
+    <div class="cb-cart-body" id="cb-cart-items-container">
+      <!-- Items dynamically populated by carbot-core.js -->
+    </div>
+    <div class="cb-cart-footer">
+      <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">
+        <span>Subtotal</span>
+        <span id="cb-cart-subtotal">$0.00</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700; color: var(--text-primary);">
+        <span>Total (incl. tax)</span>
+        <span id="cb-cart-total" style="color: var(--accent-cyan);">$0.00</span>
+      </div>
+      <button onclick="window.CarBot.checkout()" class="cb-btn cb-btn-primary" style="width: 100%;">
+        Confirm Simulated Order &rarr;
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== UNIFIED FLOATING CHATBOT ==================== -->
+  <button class="cb-chat-toggle" onclick="window.CarBot.toggleChat()" aria-label="Open Automotive Assistant">
+    💬
+  </button>
+
+  <div class="cb-chatbox" id="cb-chatbox">
+    <div class="cb-chat-header">
+      <h4>🚗 CarBot Assistant</h4>
+      <button onclick="window.CarBot.toggleChat()" style="background:none; border:none; color:var(--text-secondary); font-size:1.4rem; cursor:pointer;">&times;</button>
+    </div>
+    <div class="cb-chat-messages" id="cb-chat-messages">
+      <div class="cb-chat-bubble bot">
+        <strong>Hello! I'm CarBot</strong>, your smart automotive diagnostic assistant.<br><br>
+        Ask me about engine symptoms, trouble codes (e.g. P0300), fluid checks, workshops, or parts!
+      </div>
+    </div>
+    <div class="cb-chat-suggestions">
+      <span class="cb-chip" onclick="window.CarBot.sendChatMessage('What causes code P0300?')">Code P0300</span>
+      <span class="cb-chip" onclick="window.CarBot.sendChatMessage('Engine overheating emergency tips')">Overheating</span>
+      <span class="cb-chip" onclick="window.CarBot.sendChatMessage('When should I change synthetic oil?')">Oil Change</span>
+      <span class="cb-chip" onclick="window.CarBot.sendChatMessage('Who created you?')">About CarBot</span>
+    </div>
+    <div class="cb-chat-input-bar">
+      <input type="text" id="cb-chat-input" placeholder="Ask about car diagnostics, parts, or repairs...">
+      <button onclick="window.CarBot.sendChatMessage()" class="cb-btn cb-btn-primary cb-btn-sm">Send</button>
+    </div>
+  </div>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="cb-footer">
+    <div class="cb-footer-content">
+      <div style="display: flex; align-items: center; gap: 0.5rem;">
+        <span style="font-size: 1.5rem;">🚗</span>
+        <span style="font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; color: var(--accent-cyan);">CarBot</span>
+      </div>
+      <div class="cb-footer-links">
+        <a href="/">Home</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/my-cars">My Cars</a>
+        <a href="/models">AI Models</a>
+        <a href="/product">Parts Shop</a>
+        <a href="/workshop">Workshops</a>
+        <a href="/login">Account</a>
+      </div>
+      <div class="cb-footer-meta">
+        <strong>CarBot, Smart Automotive Assistant</strong> &bull; Platform Owner: <strong>Arshid Ahmad Malik</strong><br>
+        &copy; 2025-2026 CarBot Platform. High-Performance Automotive Intelligence.
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="/static/js/carbot-core.js"></script>
+  <script src="/static/js/carbot-3d.js"></script>
+  <script>
+    async function runQuickDemo(mileage, rpm, temp, oil) {
+      const card = document.getElementById('cb-demo-result-card');
+      card.style.display = 'block';
+      card.style.opacity = '0.5';
+
+      try {
+        const res = await fetch('/api/predict-engine-health', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mileage, rpm, temperature: temp, oil_level: oil })
+        });
+        const data = await res.json();
+        card.style.opacity = '1';
+
+        const statusIcon = data.status === 'Good' ? '✓' : data.status === 'Warning' ? '⚠' : '✗';
+        const statusColor = data.status === 'Good' ? 'var(--status-good)' : data.status === 'Warning' ? 'var(--status-warning)' : 'var(--status-danger)';
+
+        document.getElementById('cb-demo-status-icon').textContent = statusIcon;
+        document.getElementById('cb-demo-status-icon').style.color = statusColor;
+        document.getElementById('cb-demo-status-text').textContent = data.status;
+        document.getElementById('cb-demo-status-text').style.color = statusColor;
+        document.getElementById('cb-demo-source').textContent = data.source;
+        document.getElementById('cb-demo-score').textContent = Math.round(data.score) + '%';
+        document.getElementById('cb-demo-message').textContent = data.message;
+
+        const risksEl = document.getElementById('cb-demo-risks');
+        if (data.compound_risks && data.compound_risks.length > 0) {
+          risksEl.innerHTML = '<strong>Hazard Warnings:</strong><br>' + data.compound_risks.map(r => `• ${r}`).join('<br>');
+        } else {
+          risksEl.innerHTML = '<span style="color: var(--status-good);">✓ Nominal parameters: No compound mechanical risks detected.</span>';
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Login - CarBot Automotive Platform</title>
+  <link rel="stylesheet" href="/static/css/carbot-theme.css">
+</head>
+<body style="display: flex; flex-direction: column; min-height: 100vh;">
+
+  <!-- ==================== NAVIGATION BAR ==================== -->
+  <nav class="cb-navbar" role="navigation" aria-label="Main Navigation">
+    <a href="/" class="cb-brand">
+      <span class="cb-brand-icon">🚗</span>
+      <div>
+        <span class="cb-brand-text">CarBot</span>
+        <span class="cb-brand-badge">AUTH</span>
+      </div>
+    </a>
+
+    <div class="cb-nav-actions">
+      <select class="cb-theme-select" aria-label="Appearance Mode">
+        <option value="dark">🌙 Dark Mode</option>
+        <option value="light">☀️ Light Mode</option>
+        <option value="warm">🕯️ Eye Protection</option>
+        <option value="auto">💻 Auto (OS)</option>
+      </select>
+
+      <a href="/" class="cb-btn cb-btn-secondary cb-btn-sm">&larr; Back to Home</a>
+    </div>
+  </nav>
+
+  <!-- ==================== LOGIN CONTAINER ==================== -->
+  <div style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 2rem 1.5rem;">
+    <div class="cb-card" style="max-width: 440px; width: 100%; padding: 2.25rem;">
+      <div style="text-align: center; margin-bottom: 2rem;">
+        <span style="font-size: 2.5rem; display: inline-block; margin-bottom: 0.5rem;">🔐</span>
+        <h2 style="font-family: var(--font-display); font-size: 1.6rem; font-weight: 800;">Sign In to CarBot</h2>
+        <p style="color: var(--text-secondary); font-size: 0.88rem; margin-top: 0.35rem;">
+          Access your private vehicle garage and saved diagnostics.
+        </p>
+      </div>
+
+      <div id="login-error-alert" style="display: none; padding: 0.75rem 1rem; background: rgba(239, 68, 68, 0.15); border: 1px solid var(--status-danger); border-radius: 8px; color: #fca5a5; font-size: 0.85rem; margin-bottom: 1.25rem;"></div>
+
+      <form id="login-form" onsubmit="handleLogin(event)">
+        <div class="cb-form-group">
+          <label for="login-credential" class="cb-label">Email or Username</label>
+          <input type="text" id="login-credential" required placeholder="e.g. arshid@carbot.ai" class="cb-input">
+        </div>
+
+        <div class="cb-form-group">
+          <label for="login-password" class="cb-label">Password</label>
+          <input type="password" id="login-password" required placeholder="••••••••" class="cb-input">
+        </div>
+
+        <button type="submit" id="login-submit-btn" class="cb-btn cb-btn-primary" style="width: 100%; margin-top: 0.5rem;">
+          Sign In &rarr;
+        </button>
+      </form>
+
+      <div style="text-align: center; margin-top: 1.5rem; font-size: 0.88rem; color: var(--text-secondary);">
+        Don't have an account? <a href="/signup" style="color: var(--accent-cyan); font-weight: 600; text-decoration: none;">Register Now</a>
+      </div>
+
+      <div style="border-top: 1px solid var(--border-subtle); margin-top: 1.5rem; padding-top: 1.25rem; text-align: center;">
+        <span style="font-size: 0.78rem; color: var(--text-muted); display: block; margin-bottom: 0.5rem;">DEMO TESTING ACCESS:</span>
+        <button onclick="fillDemoCredentials()" class="cb-btn cb-btn-secondary cb-btn-sm" style="font-size: 0.78rem;">
+          Fill Demo Account (Arshid Ahmad Malik)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="/static/js/carbot-core.js"></script>
+  <script>
+    function fillDemoCredentials() {
+      document.getElementById('login-credential').value = 'arshid@carbot.ai';
+      document.getElementById('login-password').value = 'CarBot2025!';
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('login-error-alert');
+      errBox.style.display = 'none';
+
+      const credential = document.getElementById('login-credential').value.trim();
+      const password = document.getElementById('login-password').value.trim();
+      const btn = document.getElementById('login-submit-btn');
+
+      btn.textContent = "Authenticating...";
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: credential, password })
+        });
+        const data = await res.json();
+
+        btn.textContent = "Sign In →";
+        btn.disabled = false;
+
+        if (data.ok) {
+          window.CarBot.showToast("Authentication successful! Welcome back.", "success");
+          setTimeout(() => {
+            window.location.href = '/my-cars';
+          }, 600);
+        } else {
+          errBox.textContent = data.error || "Authentication failed.";
+          errBox.style.display = 'block';
+        }
+      } catch (err) {
+        btn.textContent = "Sign In →";
+        btn.disabled = false;
+        errBox.textContent = "Network error connecting to login service.";
+        errBox.style.display = 'block';
+      }
+    }
+  </script>
+</body>
+</html>

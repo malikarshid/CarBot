@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Create an Account - CarBot</title>
+  <link rel="stylesheet" href="/static/css/carbot-theme.css">
+</head>
+<body style="display: flex; flex-direction: column; min-height: 100vh;">
+
+  <!-- ==================== NAVIGATION BAR ==================== -->
+  <nav class="cb-navbar" role="navigation" aria-label="Main Navigation">
+    <a href="/" class="cb-brand">
+      <span class="cb-brand-icon">🚗</span>
+      <div>
+        <span class="cb-brand-text">CarBot</span>
+        <span class="cb-brand-badge">REGISTER</span>
+      </div>
+    </a>
+
+    <div class="cb-nav-actions">
+      <select class="cb-theme-select" aria-label="Appearance Mode">
+        <option value="dark">🌙 Dark Mode</option>
+        <option value="light">☀️ Light Mode</option>
+        <option value="warm">🕯️ Eye Protection</option>
+        <option value="auto">💻 Auto (OS)</option>
+      </select>
+
+      <a href="/" class="cb-btn cb-btn-secondary cb-btn-sm">&larr; Back to Home</a>
+    </div>
+  </nav>
+
+  <!-- ==================== REGISTER CONTAINER ==================== -->
+  <div style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 2.5rem 1.5rem;">
+    <div class="cb-card" style="max-width: 480px; width: 100%; padding: 2.25rem;">
+      <div style="text-align: center; margin-bottom: 2rem;">
+        <span style="font-size: 2.5rem; display: inline-block; margin-bottom: 0.5rem;">🛡️</span>
+        <h2 style="font-family: var(--font-display); font-size: 1.6rem; font-weight: 800;">Create CarBot Account</h2>
+        <p style="color: var(--text-secondary); font-size: 0.88rem; margin-top: 0.35rem;">
+          Join CarBot to manage your personal vehicles and store diagnostics.
+        </p>
+      </div>
+
+      <div id="signup-error-alert" style="display: none; padding: 0.75rem 1rem; background: rgba(239, 68, 68, 0.15); border: 1px solid var(--status-danger); border-radius: 8px; color: #fca5a5; font-size: 0.85rem; margin-bottom: 1.25rem;"></div>
+
+      <form id="signup-form" onsubmit="handleSignup(event)">
+        <div class="cb-form-group">
+          <label for="reg-name" class="cb-label">Full Name</label>
+          <input type="text" id="reg-name" required placeholder="e.g. Arshid Ahmad Malik" class="cb-input">
+        </div>
+
+        <div class="cb-form-group">
+          <label for="reg-username" class="cb-label">Username</label>
+          <input type="text" id="reg-username" required placeholder="e.g. arshid_m" class="cb-input">
+        </div>
+
+        <div class="cb-form-group">
+          <label for="reg-email" class="cb-label">Email Address</label>
+          <input type="email" id="reg-email" required placeholder="e.g. arshid@example.com" class="cb-input">
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+          <div class="cb-form-group">
+            <label for="reg-password" class="cb-label">Password</label>
+            <input type="password" id="reg-password" required placeholder="Min 6 chars" class="cb-input">
+          </div>
+          <div class="cb-form-group">
+            <label for="reg-confirm" class="cb-label">Confirm Password</label>
+            <input type="password" id="reg-confirm" required placeholder="Repeat password" class="cb-input">
+          </div>
+        </div>
+
+        <button type="submit" id="signup-submit-btn" class="cb-btn cb-btn-primary" style="width: 100%; margin-top: 0.75rem;">
+          Create Account &rarr;
+        </button>
+      </form>
+
+      <div style="text-align: center; margin-top: 1.5rem; font-size: 0.88rem; color: var(--text-secondary);">
+        Already have an account? <a href="/login" style="color: var(--accent-cyan); font-weight: 600; text-decoration: none;">Log In</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="/static/js/carbot-core.js"></script>
+  <script>
+    async function handleSignup(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('signup-error-alert');
+      errBox.style.display = 'none';
+
+      const name = document.getElementById('reg-name').value.trim();
+      const username = document.getElementById('reg-username').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value.trim();
+      const confirm = document.getElementById('reg-confirm').value.trim();
+      const btn = document.getElementById('signup-submit-btn');
+
+      if (password !== confirm) {
+        errBox.textContent = "Passwords do not match.";
+        errBox.style.display = 'block';
+        return;
+      }
+      if (password.length < 6) {
+        errBox.textContent = "Password must be at least 6 characters long.";
+        errBox.style.display = 'block';
+        return;
+      }
+
+      btn.textContent = "Registering...";
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, username, email, password })
+        });
+        const data = await res.json();
+
+        btn.textContent = "Create Account →";
+        btn.disabled = false;
+
+        if (data.ok) {
+          window.CarBot.showToast("Account created successfully! Welcome to CarBot.", "success");
+          setTimeout(() => {
+            window.location.href = '/my-cars';
+          }, 600);
+        } else {
+          errBox.textContent = data.error || "Registration failed.";
+          errBox.style.display = 'block';
+        }
+      } catch (err) {
+        btn.textContent = "Create Account →";
+        btn.disabled = false;
+        errBox.textContent = "Network error connecting to registration service.";
+        errBox.style.display = 'block';
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>My Digital Garage & Service History - CarBot</title>
+  <link rel="stylesheet" href="/static/css/carbot-theme.css">
+  <style>
+    .sh-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0 0.4rem;
+    }
+    .sh-table th {
+      text-align: left;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.5rem 0.6rem;
+    }
+    .sh-row {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+    }
+    .sh-row td {
+      padding: 0.65rem 0.6rem;
+      font-size: 0.85rem;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== NAVIGATION BAR ==================== -->
+  <nav class="cb-navbar" role="navigation" aria-label="Main Navigation">
+    <a href="/" class="cb-brand">
+      <span class="cb-brand-icon">🚗</span>
+      <div>
+        <span class="cb-brand-text">CarBot</span>
+        <span class="cb-brand-badge">GARAGE</span>
+      </div>
+    </a>
+
+    <button class="cb-nav-toggle" onclick="window.CarBot.toggleMobileNav()" aria-label="Toggle Navigation">☰</button>
+
+    <ul class="cb-nav-menu" id="cb-nav-menu">
+      <li><a href="/" class="cb-nav-link">Home</a></li>
+      <li><a href="/dashboard" class="cb-nav-link">Dashboard</a></li>
+      <li><a href="/my-cars" class="cb-nav-link active">My Cars</a></li>
+      <li><a href="/models" class="cb-nav-link">AI Models</a></li>
+      <li><a href="/product" class="cb-nav-link">Parts Shop</a></li>
+      <li><a href="/workshop" class="cb-nav-link">Workshops</a></li>
+      <li><a href="/performance" class="cb-nav-link">Performance</a></li>
+    </ul>
+
+    <div class="cb-nav-actions">
+      <select class="cb-theme-select" aria-label="Appearance Mode">
+        <option value="dark">🌙 Dark Mode</option>
+        <option value="light">☀️ Light Mode</option>
+        <option value="warm">🕯️ Eye Protection</option>
+        <option value="auto">💻 Auto (OS)</option>
+      </select>
+
+      <button onclick="window.CarBot.toggleCart()" class="cb-btn cb-btn-secondary cb-btn-sm" style="position: relative;" aria-label="View Shopping Cart">
+        🛒
+        <span class="cb-cart-count" style="display: none; position: absolute; top: -6px; right: -6px; background: var(--accent-cyan); color: #000; border-radius: 10px; padding: 2px 6px; font-size: 0.7rem; font-weight: 800;">0</span>
+      </button>
+
+      <div id="cb-nav-auth-slot">
+        <a href="/login" class="cb-btn cb-btn-sm cb-btn-secondary">Login</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ==================== GARAGE CONTAINER ==================== -->
+  <main class="cb-container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+      <div>
+        <span style="font-family: var(--font-tech); color: var(--accent-cyan); letter-spacing: 0.15em; text-transform: uppercase;">
+          Fleet Management, History & Quotes
+        </span>
+        <h1 style="font-family: var(--font-display); font-size: 2.2rem; font-weight: 800; margin-top: 0.2rem;">
+          My Digital Garage
+        </h1>
+        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.25rem;">
+          Manage your saved vehicles, view digital maintenance history, run telemetry diagnostics, and track workshop quote requests.
+        </p>
+      </div>
+      <button onclick="openCarModal()" class="cb-btn cb-btn-primary" style="font-weight: 700;">
+        + Add New Vehicle
+      </button>
+    </div>
+
+    <!-- Vehicles List Grid -->
+    <div id="garage-vehicles-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.75rem; margin-bottom: 3.5rem;">
+      <div style="text-align: center; padding: 4rem 1rem; color: var(--text-secondary); grid-column: 1 / -1;">
+        <div style="font-size: 2.5rem; margin-bottom: 1rem;">🏎️</div>
+        <h3>Loading your vehicles from database...</h3>
+      </div>
+    </div>
+
+    <!-- ==================== SERVICE & QUOTE REQUESTS TRACKER ==================== -->
+    <section class="cb-card" style="padding: 1.75rem; margin-top: 2rem;" aria-label="My Quote Requests">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem; border-bottom: 1px solid var(--border-subtle); padding-bottom: 1rem;">
+        <div>
+          <span style="font-family: var(--font-tech); color: var(--accent-cyan); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em;">
+            Active Dispatch & Workshop Status
+          </span>
+          <h2 style="font-family: var(--font-display); font-size: 1.45rem; font-weight: 800; margin-top: 0.2rem;">
+            My Service & Quote Requests
+          </h2>
+        </div>
+        <a href="/workshop" class="cb-btn cb-btn-secondary cb-btn-sm">
+          📍 Find More Workshops
+        </a>
+      </div>
+
+      <div id="service-requests-container" style="overflow-x: auto;">
+        <div style="text-align: center; padding: 2rem; color: var(--text-muted);">
+          Loading your active service requests...
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== DIGITAL SERVICE HISTORY MODAL ==================== -->
+  <div class="cb-modal-overlay" id="service-history-modal-overlay">
+    <div class="cb-modal" style="max-width: 780px; max-height: 90vh; overflow-y: auto;">
+      <div class="cb-card-header" style="border-bottom: 1px solid var(--border-subtle); padding-bottom: 1rem;">
+        <div>
+          <div style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 700; text-transform: uppercase;">Digital Maintenance Log</div>
+          <h2 class="cb-card-title" id="sh-modal-title" style="font-size: 1.35rem; margin-top: 0.2rem;">Vehicle Service History</h2>
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem;" id="sh-modal-subtitle"></div>
+        </div>
+        <button onclick="closeServiceHistoryModal()" style="background:none; border:none; color:var(--text-secondary); font-size:1.8rem; cursor:pointer;" aria-label="Close Modal">&times;</button>
+      </div>
+
+      <!-- Action Toggle Bar -->
+      <div style="display: flex; justify-content: space-between; align-items: center; margin: 1.25rem 0 1rem 0; flex-wrap: wrap; gap: 0.5rem;">
+        <div style="display: flex; gap: 0.5rem;">
+          <button onclick="switchHistoryTab('records')" class="cb-chip active" id="tab-sh-records">Maintenance Log</button>
+          <button onclick="switchHistoryTab('form')" class="cb-chip" id="tab-sh-form">+ Add Service Record</button>
+        </div>
+        <span style="font-size: 0.8rem; color: var(--text-muted);" id="sh-records-count"></span>
+      </div>
+
+      <!-- Tab 1: Records Table View -->
+      <div id="sh-tab-records-view">
+        <div style="overflow-x: auto;">
+          <table class="sh-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Mileage</th>
+                <th>Service Type</th>
+                <th>Workshop / Facility</th>
+                <th>Cost</th>
+                <th>Invoice Ref</th>
+              </tr>
+            </thead>
+            <tbody id="sh-table-body">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 2: New Record Form -->
+      <div id="sh-tab-form-view" style="display: none; background: rgba(0,0,0,0.25); border-radius: 8px; padding: 1.25rem; border: 1px solid var(--border-subtle);">
+        <h4 style="font-size: 0.95rem; color: var(--text-primary); margin-bottom: 1rem;">Log New Completed Service Record</h4>
+        <form id="new-service-record-form" onsubmit="submitServiceRecord(event)">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 0.8rem;">
+            <div>
+              <label class="cb-label">Service Date *</label>
+              <input type="date" id="sh-input-date" class="cb-input" required>
+            </div>
+            <div>
+              <label class="cb-label">Odometer (km) *</label>
+              <input type="number" id="sh-input-mileage" class="cb-input" min="0" placeholder="e.g. 52000" required>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 0.8rem;">
+            <div>
+              <label class="cb-label">Service Type *</label>
+              <select id="sh-input-type" class="cb-select" required>
+                <option value="Oil & Filter Change">Oil & Filter Change</option>
+                <option value="Brake Pad & Rotor Service">Brake Pad & Rotor Service</option>
+                <option value="Scheduled Periodic Maintenance">Scheduled Periodic Maintenance</option>
+                <option value="AC Recharge & Service">AC Recharge & Service</option>
+                <option value="Tire Replacement & Balancing">Tire Replacement & Balancing</option>
+                <option value="Battery Replacement">Battery Replacement</option>
+                <option value="Suspension Repair">Suspension Repair</option>
+                <option value="Transmission Fluid Flush">Transmission Fluid Flush</option>
+                <option value="Diagnostics & Electrical">Diagnostics & Electrical</option>
+                <option value="Pre-Purchase Inspection">Pre-Purchase Inspection</option>
+              </select>
+            </div>
+            <div>
+              <label class="cb-label">Workshop / Facility Name *</label>
+              <input type="text" id="sh-input-workshop" class="cb-input" placeholder="e.g. Apex Certified Auto Care" required>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 0.8rem;">
+            <div>
+              <label class="cb-label">Total Cost ($) *</label>
+              <input type="number" step="0.01" id="sh-input-cost" class="cb-input" placeholder="e.g. 185.00" required>
+            </div>
+            <div>
+              <label class="cb-label">Invoice / Receipt Reference</label>
+              <input type="text" id="sh-input-invoice" class="cb-input" placeholder="e.g. INV-88421">
+            </div>
+          </div>
+
+          <div style="margin-bottom: 0.8rem;">
+            <label class="cb-label">Parts Replaced</label>
+            <input type="text" id="sh-input-parts" class="cb-input" placeholder="e.g. Brembo Ceramic Pads, Mobil 1 5W-30 Oil, Mann Filter">
+          </div>
+
+          <div class="cb-form-group">
+            <label class="cb-label">Technician Notes</label>
+            <textarea id="sh-input-notes" class="cb-textarea" rows="2" placeholder="Wear observations, torque specs, next recommended inspection..."></textarea>
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem;">
+            <button type="button" onclick="switchHistoryTab('records')" class="cb-btn cb-btn-secondary">Cancel</button>
+            <button type="submit" class="cb-btn cb-btn-primary" id="btn-save-record">Save Service Record</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADD / EDIT VEHICLE MODAL ==================== -->
+  <div class="cb-modal-overlay" id="car-modal-overlay">
+    <div class="cb-modal">
+      <div class="cb-card-header">
+        <h3 class="cb-card-title" id="car-modal-title">Add Vehicle to Garage</h3>
+        <button onclick="closeCarModal()" style="background:none; border:none; color:var(--text-secondary); font-size:1.5rem; cursor:pointer;" aria-label="Close Modal">&times;</button>
+      </div>
+
+      <form id="car-form" onsubmit="saveCar(event)" style="margin-top: 1.25rem;">
+        <input type="hidden" id="car-form-id">
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+          <div class="cb-form-group">
+            <label for="car-make" class="cb-label">Make *</label>
+            <input type="text" id="car-make" required placeholder="e.g. BMW" class="cb-input">
+          </div>
+          <div class="cb-form-group">
+            <label for="car-model" class="cb-label">Model *</label>
+            <input type="text" id="car-model" required placeholder="e.g. 3 Series" class="cb-input">
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;">
+          <div class="cb-form-group">
+            <label for="car-year" class="cb-label">Year *</label>
+            <input type="number" id="car-year" min="1950" max="2030" required value="2022" class="cb-input">
+          </div>
+          <div class="cb-form-group">
+            <label for="car-engine" class="cb-label">Engine Type</label>
+            <select id="car-engine" class="cb-select">
+              <option value="Petrol Turbo">Petrol Turbo</option>
+              <option value="Petrol Naturally Aspirated">Petrol N/A</option>
+              <option value="Diesel">Diesel</option>
+              <option value="Hybrid">Hybrid</option>
+              <option value="Electric">Electric</option>
+            </select>
+          </div>
+          <div class="cb-form-group">
+            <label for="car-color" class="cb-label">Color</label>
+            <input type="text" id="car-color" placeholder="e.g. Alpine White" class="cb-input">
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+          <div class="cb-form-group">
+            <label for="car-plate" class="cb-label">License Plate</label>
+            <input type="text" id="car-plate" placeholder="e.g. CAR-2022" class="cb-input">
+          </div>
+          <div class="cb-form-group">
+            <label for="car-mileage" class="cb-label">Mileage (km) *</label>
+            <input type="number" id="car-mileage" min="0" max="300000" step="500" value="48000" required class="cb-input">
+          </div>
+        </div>
+
+        <!-- Telemetry Baseline -->
+        <div style="background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px; margin-bottom: 1.25rem; border: 1px solid var(--border-subtle);">
+          <span style="font-size: 0.8rem; font-weight: 700; color: var(--accent-cyan); text-transform: uppercase;">TELEMETRY DIAGNOSTIC BASELINE</span>
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; margin-top: 0.5rem;">
+            <div>
+              <label for="car-rpm" class="cb-label" style="font-size: 0.75rem;">RPM</label>
+              <input type="number" id="car-rpm" min="500" max="6000" value="2500" class="cb-input" style="padding: 0.4rem 0.6rem;">
+            </div>
+            <div>
+              <label for="car-temp" class="cb-label" style="font-size: 0.75rem;">Temp (°C)</label>
+              <input type="number" id="car-temp" min="40" max="150" value="85" class="cb-input" style="padding: 0.4rem 0.6rem;">
+            </div>
+            <div>
+              <label for="car-oil" class="cb-label" style="font-size: 0.75rem;">Oil (%)</label>
+              <input type="number" id="car-oil" min="10" max="100" value="90" class="cb-input" style="padding: 0.4rem 0.6rem;">
+            </div>
+          </div>
+        </div>
+
+        <div class="cb-form-group">
+          <label for="car-notes" class="cb-label">Service Notes & Reminders</label>
+          <textarea id="car-notes" placeholder="Scheduled oil change, tire rotation status, or mechanical notes..." class="cb-textarea"></textarea>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+          <button type="button" onclick="closeCarModal()" class="cb-btn cb-btn-secondary">Cancel</button>
+          <button type="submit" class="cb-btn cb-btn-primary" id="car-form-submit-btn">Save Vehicle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE-OUT CART DRAWER ==================== -->
+  <div class="cb-cart-overlay" id="cb-cart-overlay" onclick="window.CarBot.toggleCart()"></div>
+  <aside class="cb-cart-drawer" id="cb-cart-drawer">
+    <div class="cb-cart-header">
+      <h3 style="font-family: var(--font-display); font-size: 1.15rem; color: var(--accent-cyan); display: flex; align-items: center; gap: 0.5rem;">
+        🛒 Shopping Cart
+      </h3>
+      <button onclick="window.CarBot.toggleCart()" style="background:none; border:none; color:var(--text-secondary); font-size:1.5rem; cursor:pointer;" aria-label="Close Cart">&times;</button>
+    </div>
+    <div class="cb-cart-body" id="cb-cart-items-container"></div>
+    <div class="cb-cart-footer">
+      <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">
+        <span>Subtotal</span>
+        <span id="cb-cart-subtotal">$0.00</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700; color: var(--text-primary);">
+        <span>Total (incl. tax)</span>
+        <span id="cb-cart-total" style="color: var(--accent-cyan);">$0.00</span>
+      </div>
+      <button onclick="window.CarBot.checkout()" class="cb-btn cb-btn-primary" style="width: 100%;">
+        Confirm Simulated Order &rarr;
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== UNIFIED FLOATING CHATBOT ==================== -->
+  <button class="cb-chat-toggle" onclick="window.CarBot.toggleChat()" aria-label="Open Automotive Assistant">
+    💬
+  </button>
+  <div class="cb-chatbox" id="cb-chatbox">
+    <div class="cb-chat-header">
+      <h4>🚗 CarBot Assistant</h4>
+      <button onclick="window.CarBot.toggleChat()" style="background:none; border:none; color:var(--text-secondary); font-size:1.4rem; cursor:pointer;" aria-label="Close Chat">&times;</button>
+    </div>
+    <div class="cb-chat-messages" id="cb-chat-messages">
+      <div class="cb-chat-bubble bot">
+        <strong>CarBot Garage Advisor:</strong> Want maintenance advice or scheduled service checkups for any of your vehicles? Ask here!
+      </div>
+    </div>
+    <div class="cb-chat-suggestions">
+      <span class="cb-chip" onclick="window.CarBot.sendChatMessage('Recommended service intervals for 50,000 km')">50k Service</span>
+      <span class="cb-chip" onclick="window.CarBot.sendChatMessage('Signs of failing timing belt')">Timing Belt</span>
+      <span class="cb-chip" onclick="window.CarBot.sendChatMessage('How to clean fuel injectors')">Fuel Injector</span>
+    </div>
+    <div class="cb-chat-input-bar">
+      <input type="text" id="cb-chat-input" placeholder="Ask about garage vehicles, repairs, or service...">
+      <button onclick="window.CarBot.sendChatMessage()" class="cb-btn cb-btn-primary cb-btn-sm">Send</button>
+    </div>
+  </div>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="cb-footer" style="margin-top: 4rem;">
+    <div class="cb-footer-content">
+      <div class="cb-footer-brand">
+        <span class="cb-brand-icon">🚗</span>
+        <span class="cb-brand-text">CarBot</span>
+        <p>Smart Automotive Assistant & Real-Time Service Marketplace</p>
+        <p class="cb-owner-text">Project Owner: <strong>Arshid Ahmad Malik</strong></p>
+      </div>
+      <div class="cb-footer-links">
+        <a href="/">Home</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/my-cars">Garage</a>
+        <a href="/models">Models</a>
+        <a href="/product">Parts Shop</a>
+        <a href="/workshop">Workshops</a>
+        <a href="/performance">Performance</a>
+      </div>
+    </div>
+    <div class="cb-footer-bottom">
+      <p>&copy; 2026 CarBot Platform. Built & engineered by Arshid Ahmad Malik. Complete digital garage, verified quotes & persistent service logs.</p>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="/static/js/carbot-core.js"></script>
+  <script>
+    let currentCars = [];
+    let activeCarForHistory = null;
+
+    async function loadCars() {
+      const container = document.getElementById('garage-vehicles-grid');
+      try {
+        const res = await fetch('/api/cars');
+        const data = await res.json();
+
+        if (!data.ok || !data.cars || data.cars.length === 0) {
+          container.innerHTML = `
+            <div style="text-align: center; padding: 4rem 1rem; color: var(--text-secondary); grid-column: 1 / -1;">
+              <div style="font-size: 3rem; margin-bottom: 1rem;">🏎️</div>
+              <h3>Your garage is currently empty</h3>
+              <p style="font-size: 0.9rem; margin-top: 0.5rem;">Click the "+ Add New Vehicle" button above to log your first car.</p>
+            </div>
+          `;
+          return;
+        }
+
+        currentCars = data.cars;
+        container.innerHTML = data.cars.map(car => renderCarCard(car)).join('');
+      } catch (e) {
+        container.innerHTML = `<div style="text-align: center; padding: 3rem; color: #ef4444; grid-column: 1 / -1;">Failed to load vehicles from database.</div>`;
+      }
+    }
+
+    function renderCarCard(car) {
+      const statusBadge = car.status === 'Warning' ? 'cb-badge-warning' :
+                          car.status === 'Danger' ? 'cb-badge-danger' : 'cb-badge-good';
+
+      const esc = window.CarBot ? window.CarBot.escapeHtml : (s) => s;
+      const make = esc(car.make);
+      const model = esc(car.model);
+      const engine = esc(car.engine || 'Petrol');
+      const color = esc(car.color || 'Silver');
+      const plate = car.license_plate ? esc(car.license_plate) : '';
+      const notes = car.notes ? esc(car.notes) : '';
+
+      return `
+        <div class="cb-card" id="car-card-${car.id}">
+          <div class="cb-card-header">
+            <div>
+              <h3 class="cb-card-title">${make} ${model}</h3>
+              <span style="font-size: 0.78rem; color: var(--text-muted);">${car.year} &bull; ${engine}</span>
+            </div>
+            <span class="cb-badge ${statusBadge}" id="car-status-${car.id}">${esc(car.status || 'Good')}</span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem; font-size: 0.88rem;">
+            <div>
+              <span style="color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase;">Mileage:</span>
+              <div style="font-weight: 700; color: var(--text-primary); font-family: var(--font-tech); font-size: 1.1rem;">
+                ${Number(car.mileage).toLocaleString()} km
+              </div>
+            </div>
+            <div>
+              <span style="color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase;">Color / Plate:</span>
+              <div style="font-weight: 600; color: var(--text-primary);">
+                ${color} ${plate ? `(${plate})` : ''}
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 0.5rem; background: rgba(0,0,0,0.25); padding: 0.6rem; border-radius: 6px; font-size: 0.8rem; margin-bottom: 1rem;">
+            <div style="flex: 1;"><strong>RPM:</strong> ${car.rpm || 2500}</div>
+            <div style="flex: 1;"><strong>Temp:</strong> ${car.temperature || 85}°C</div>
+            <div style="flex: 1;"><strong>Oil:</strong> ${car.oil_level || 90}%</div>
+          </div>
+
+          ${notes ? `
+            <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 1rem; font-style: italic;">
+              "${notes}"
+            </p>
+          ` : ''}
+
+          <!-- Live Scan Diagnostic Output Box (Dynamic) -->
+          <div id="car-diag-scan-${car.id}" style="display: none; padding: 0.85rem; border-radius: 8px; margin-bottom: 1rem; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color);"></div>
+
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <button onclick="scanCarHealth(${car.id})" class="cb-btn cb-btn-primary cb-btn-sm" style="flex: 1;">
+              ⚡ Scan Health
+            </button>
+            <button onclick="openServiceHistory(${car.id})" class="cb-btn cb-btn-secondary cb-btn-sm" title="View & Log Service History">
+              📋 History
+            </button>
+            <button onclick="editCar(${car.id})" class="cb-btn cb-btn-secondary cb-btn-sm" title="Edit Vehicle">
+              ✏️
+            </button>
+            <button onclick="deleteCar(${car.id})" class="cb-btn cb-btn-danger cb-btn-sm" title="Delete Vehicle">
+              🗑️
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    async function scanCarHealth(carId) {
+      const car = currentCars.find(c => c.id == carId);
+      if (!car) return;
+
+      const scanBox = document.getElementById(`car-diag-scan-${car.id}`);
+      scanBox.style.display = 'block';
+      scanBox.innerHTML = '<span style="color: var(--accent-cyan); font-size: 0.85rem;">Running neural diagnostics scan...</span>';
+
+      try {
+        const res = await fetch('/api/predict-engine-health', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mileage: car.mileage || 50000,
+            rpm: car.rpm || 2500,
+            temperature: car.temperature || 85,
+            oil_level: car.oil_level || 90
+          })
+        });
+        const data = await res.json();
+
+        const statusColor = data.status === 'Good' ? 'var(--status-good)' :
+                            data.status === 'Warning' ? 'var(--status-warning)' : 'var(--status-danger)';
+
+        scanBox.innerHTML = `
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+            <strong style="color: ${statusColor}; font-size: 0.95rem;">${data.status} &bull; ${data.risk_level}</strong>
+            <span style="font-family: var(--font-display); font-weight: 800; color: var(--accent-cyan);">${Math.round(data.score)}%</span>
+          </div>
+          <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.4rem;">${data.message}</p>
+          <div style="font-size: 0.75rem; color: var(--text-muted);">${data.source}</div>
+        `;
+
+        // Update badge
+        const badge = document.getElementById(`car-status-${car.id}`);
+        badge.textContent = data.status;
+        badge.className = `cb-badge cb-badge-${data.status.toLowerCase()}`;
+      } catch (e) {
+        scanBox.innerHTML = '<span style="color: #ef4444; font-size: 0.85rem;">Scan error.</span>';
+      }
+    }
+
+    // ==================== SERVICE HISTORY MODAL ENGINE ====================
+    async function openServiceHistory(carId) {
+      const car = currentCars.find(c => c.id == carId);
+      if (!car) return;
+      activeCarForHistory = car;
+
+      document.getElementById('sh-modal-title').textContent = `${car.make} ${car.model} (${car.year})`;
+      document.getElementById('sh-modal-subtitle').textContent =
+        `Odometer: ${Number(car.mileage).toLocaleString()} km • Plate: ${car.license_plate || 'Unregistered'} • Color: ${car.color || 'N/A'}`;
+
+      switchHistoryTab('records');
+      document.getElementById('service-history-modal-overlay').classList.add('open');
+      loadServiceRecords(car.id);
+    }
+
+    function closeServiceHistoryModal() {
+      document.getElementById('service-history-modal-overlay').classList.remove('open');
+      activeCarForHistory = null;
+    }
+
+    function switchHistoryTab(tab) {
+      if (tab === 'records') {
+        document.getElementById('sh-tab-records-view').style.display = 'block';
+        document.getElementById('sh-tab-form-view').style.display = 'none';
+        document.getElementById('tab-sh-records').classList.add('active');
+        document.getElementById('tab-sh-form').classList.remove('active');
+      } else {
+        document.getElementById('sh-tab-records-view').style.display = 'none';
+        document.getElementById('sh-tab-form-view').style.display = 'block';
+        document.getElementById('tab-sh-records').classList.remove('active');
+        document.getElementById('tab-sh-form').classList.add('active');
+        if (activeCarForHistory) {
+          document.getElementById('sh-input-mileage').value = activeCarForHistory.mileage || '';
+        }
+        document.getElementById('sh-input-date').value = new Date().toISOString().split('T')[0];
+      }
+    }
+
+    async function loadServiceRecords(carId) {
+      const tbody = document.getElementById('sh-table-body');
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:1.5rem; color:var(--text-muted);">Fetching persistent service history...</td></tr>`;
+
+      try {
+        const res = await fetch(`/api/service-history/${carId}`);
+        const data = await res.json();
+
+        if (data.ok && data.records && data.records.length > 0) {
+          document.getElementById('sh-records-count').textContent = `${data.records.length} logged record(s)`;
+          tbody.innerHTML = data.records.map(r => `
+            <tr class="sh-row">
+              <td style="font-weight:700; color:var(--text-primary);">${r.service_date}</td>
+              <td style="font-family:var(--font-tech); color:var(--accent-cyan);">${Number(r.mileage).toLocaleString()} km</td>
+              <td>
+                <div style="font-weight:600; color:var(--text-primary);">${r.service_type}</div>
+                <div style="font-size:0.75rem; color:var(--text-secondary);">${r.description || ''}</div>
+              </td>
+              <td>${r.workshop_name || 'Authorized Service'}</td>
+              <td style="font-weight:700; color:#10b981;">$${Number(r.cost).toFixed(2)}</td>
+              <td style="font-family:var(--font-tech); font-size:0.78rem; color:var(--text-muted);">${r.invoice_reference || 'N/A'}</td>
+            </tr>
+          `).join('');
+        } else {
+          document.getElementById('sh-records-count').textContent = '0 logged records';
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" style="text-align:center; padding:2.5rem; color:var(--text-secondary);">
+                <div style="font-size:2rem; margin-bottom:0.5rem;">📋</div>
+                <div>No service records logged yet for this vehicle.</div>
+                <button onclick="switchHistoryTab('form')" class="cb-btn cb-btn-secondary cb-btn-sm" style="margin-top:0.75rem;">
+                  + Add First Service Record
+                </button>
+              </td>
+            </tr>
+          `;
+        }
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:1.5rem; color:#ef4444;">Failed to load service records.</td></tr>`;
+      }
+    }
+
+    async function submitServiceRecord(e) {
+      e.preventDefault();
+      if (!activeCarForHistory) return;
+
+      const payload = {
+        car_id: activeCarForHistory.id,
+        service_date: document.getElementById('sh-input-date').value,
+        mileage: parseFloat(document.getElementById('sh-input-mileage').value) || 0,
+        service_type: document.getElementById('sh-input-type').value,
+        workshop_name: document.getElementById('sh-input-workshop').value.trim(),
+        cost: parseFloat(document.getElementById('sh-input-cost').value) || 0,
+        invoice_reference: document.getElementById('sh-input-invoice').value.trim(),
+        parts_replaced: document.getElementById('sh-input-parts').value.trim(),
+        notes: document.getElementById('sh-input-notes').value.trim(),
+        description: document.getElementById('sh-input-notes').value.trim()
+      };
+
+      const btn = document.getElementById('btn-save-record');
+      btn.textContent = "Saving Record...";
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/service-history', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        btn.textContent = "Save Service Record";
+        btn.disabled = false;
+
+        if (data.ok) {
+          window.CarBot.showToast("Service record logged successfully!", "success");
+          document.getElementById('new-service-record-form').reset();
+          switchHistoryTab('records');
+          loadServiceRecords(activeCarForHistory.id);
+        } else {
+          window.CarBot.showToast(data.error || "Failed to log service record.", "danger");
+        }
+      } catch (err) {
+        btn.textContent = "Save Service Record";
+        btn.disabled = false;
+        window.CarBot.showToast("Network error submitting service record.", "danger");
+      }
+    }
+
+    // ==================== WORKSHOP QUOTE REQUESTS TRACKER ====================
+    async function loadServiceRequests() {
+      const container = document.getElementById('service-requests-container');
+      try {
+        const res = await fetch('/api/service-requests');
+        const data = await res.json();
+
+        if (data.ok && data.requests && data.requests.length > 0) {
+          container.innerHTML = `
+            <table class="sh-table">
+              <thead>
+                <tr>
+                  <th>Request #</th>
+                  <th>Workshop / Facility</th>
+                  <th>Service Category</th>
+                  <th>Vehicle Info</th>
+                  <th>Symptoms / Details</th>
+                  <th>Preferred Date</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${data.requests.map(r => `
+                  <tr class="sh-row">
+                    <td style="font-family:var(--font-tech); font-weight:700; color:var(--accent-cyan);">${r.request_number || 'REQ-' + r.id}</td>
+                    <td style="font-weight:600; color:var(--text-primary);">${r.provider_name || 'Certified Workshop'}</td>
+                    <td><span class="cb-chip" style="font-size:0.75rem; padding:2px 8px;">${r.service_category}</span></td>
+                    <td style="font-size:0.82rem; color:var(--text-secondary);">${r.vehicle_info || 'Registered Car'}</td>
+                    <td style="font-size:0.8rem; color:var(--text-secondary); max-width:200px;">${(r.symptoms || '').substring(0, 50)}...</td>
+                    <td style="font-size:0.8rem; color:var(--text-muted);">${r.preferred_date || 'Flexible'}</td>
+                    <td>
+                      <span class="cb-badge cb-badge-warning" style="font-size:0.72rem;">
+                        ● ${r.status || 'Pending Workshop'}
+                      </span>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+        } else {
+          container.innerHTML = `
+            <div style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);">
+              <div style="font-size: 2rem; margin-bottom: 0.5rem;">📨</div>
+              <p style="font-size: 0.9rem; margin-bottom: 0.75rem;">You haven't submitted any workshop quote requests yet.</p>
+              <a href="/workshop" class="cb-btn cb-btn-secondary cb-btn-sm">
+                Explore Nearby Certified Garages & Request a Quote
+              </a>
+            </div>
+          `;
+        }
+      } catch (err) {
+        container.innerHTML = `<div style="text-align:center; padding:1.5rem; color:#ef4444;">Failed to load quote requests.</div>`;
+      }
+    }
+
+    // ==================== CAR MODAL ENGINE ====================
+    function openCarModal(isEdit = false) {
+      document.getElementById('car-modal-overlay').classList.add('open');
+      document.getElementById('car-modal-title').textContent = isEdit ? "Edit Vehicle Details" : "Add Vehicle to Garage";
+      document.getElementById('car-form-submit-btn').textContent = isEdit ? "Update Vehicle" : "Add Vehicle";
+    }
+
+    function closeCarModal() {
+      document.getElementById('car-modal-overlay').classList.remove('open');
+      document.getElementById('car-form').reset();
+      document.getElementById('car-form-id').value = '';
+    }
+
+    function editCar(carId) {
+      const car = currentCars.find(c => c.id == carId);
+      if (!car) return;
+
+      document.getElementById('car-form-id').value = car.id;
+      document.getElementById('car-make').value = car.make;
+      document.getElementById('car-model').value = car.model;
+      document.getElementById('car-year').value = car.year;
+      document.getElementById('car-engine').value = car.engine || 'Petrol Turbo';
+      document.getElementById('car-color').value = car.color || '';
+      document.getElementById('car-plate').value = car.license_plate || '';
+      document.getElementById('car-mileage').value = car.mileage || 50000;
+      document.getElementById('car-rpm').value = car.rpm || 2500;
+      document.getElementById('car-temp').value = car.temperature || 85;
+      document.getElementById('car-oil').value = car.oil_level || 90;
+      document.getElementById('car-notes').value = car.notes || '';
+
+      openCarModal(true);
+    }
+
+    async function saveCar(e) {
+      e.preventDefault();
+      const carId = document.getElementById('car-form-id').value;
+      const isEdit = Boolean(carId);
+
+      const payload = {
+        make: document.getElementById('car-make').value.trim(),
+        model: document.getElementById('car-model').value.trim(),
+        year: parseInt(document.getElementById('car-year').value),
+        engine: document.getElementById('car-engine').value,
+        color: document.getElementById('car-color').value.trim(),
+        license_plate: document.getElementById('car-plate').value.trim(),
+        mileage: parseFloat(document.getElementById('car-mileage').value),
+        rpm: parseFloat(document.getElementById('car-rpm').value),
+        temperature: parseFloat(document.getElementById('car-temp').value),
+        oil_level: parseFloat(document.getElementById('car-oil').value),
+        notes: document.getElementById('car-notes').value.trim()
+      };
+
+      try {
+        const url = isEdit ? `/api/cars/${carId}` : '/api/cars';
+        const method = isEdit ? 'PUT' : 'POST';
+
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (data.ok) {
+          window.CarBot.showToast(isEdit ? "Vehicle updated!" : "Vehicle added to garage!", 'success');
+          closeCarModal();
+          loadCars();
+        } else {
+          window.CarBot.showToast(data.error || "Failed to save car.", 'danger');
+        }
+      } catch (err) {
+        window.CarBot.showToast("Network error.", 'danger');
+      }
+    }
+
+    async function deleteCar(carId) {
+      if (!confirm("Are you sure you want to remove this vehicle from your garage?")) return;
+
+      try {
+        const res = await fetch(`/api/cars/${carId}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.ok || data.success) {
+          window.CarBot.showToast("Vehicle removed.", 'info');
+          loadCars();
+        } else {
+          window.CarBot.showToast(data.error || "Failed to delete.", 'danger');
+        }
+      } catch (e) {
+        window.CarBot.showToast("Network error.", 'danger');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadCars();
+      loadServiceRequests();
+    });
+  </script>
+</body>
+</html>

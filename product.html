@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Automotive Spare Parts Marketplace & Price Comparison - CarBot</title>
+  <link rel="stylesheet" href="/static/css/carbot-theme.css">
+  <style>
+    .cat-scroll-container {
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      padding-bottom: 0.5rem;
+      margin-bottom: 1.5rem;
+      scrollbar-width: thin;
+    }
+    .cat-scroll-container::-webkit-scrollbar {
+      height: 4px;
+    }
+    .cat-scroll-container::-webkit-scrollbar-thumb {
+      background: var(--accent-cyan);
+      border-radius: 4px;
+    }
+    .fitment-bar {
+      background: rgba(13, 20, 36, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 2rem;
+      backdrop-filter: blur(10px);
+    }
+    .fitment-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .fitment-verified {
+      background: rgba(16, 185, 129, 0.18);
+      color: #10b981;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+    .fitment-universal {
+      background: rgba(59, 130, 246, 0.18);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+    }
+    .fitment-unknown {
+      background: rgba(245, 158, 11, 0.18);
+      color: #f59e0b;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+    .fitment-incompatible {
+      background: rgba(239, 68, 68, 0.18);
+      color: #ef4444;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+    .offers-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0 0.5rem;
+    }
+    .offers-table th {
+      text-align: left;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.5rem 0.75rem;
+    }
+    .offer-row {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      transition: background 0.2s ease;
+    }
+    .offer-row:hover {
+      background: rgba(0, 242, 254, 0.05);
+    }
+    .offer-row td {
+      padding: 0.85rem 0.75rem;
+      vertical-align: middle;
+      font-size: 0.88rem;
+    }
+    .best-badge {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #000;
+      font-weight: 800;
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 12px;
+      display: inline-block;
+      margin-left: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== NAVIGATION BAR ==================== -->
+  <nav class="cb-navbar" role="navigation" aria-label="Main Navigation">
+    <a href="/" class="cb-brand">
+      <span class="cb-brand-icon">🚗</span>
+      <div>
+        <span class="cb-brand-text">CarBot</span>
+        <span class="cb-brand-badge">PARTS</span>
+      </div>
+    </a>
+
+    <button class="cb-nav-toggle" onclick="window.CarBot.toggleMobileNav()" aria-label="Toggle Navigation">☰</button>
+
+    <ul class="cb-nav-menu" id="cb-nav-menu">
+      <li><a href="/" class="cb-nav-link">Home</a></li>
+      <li><a href="/dashboard" class="cb-nav-link">Dashboard</a></li>
+      <li><a href="/my-cars" class="cb-nav-link">My Cars</a></li>
+      <li><a href="/models" class="cb-nav-link">AI Models</a></li>
+      <li><a href="/product" class="cb-nav-link active">Parts Shop</a></li>
+      <li><a href="/workshop" class="cb-nav-link">Workshops</a></li>
+      <li><a href="/performance" class="cb-nav-link">Performance</a></li>
+    </ul>
+
+    <div class="cb-nav-actions">
+      <select class="cb-theme-select" aria-label="Appearance Mode">
+        <option value="dark">🌙 Dark Mode</option>
+        <option value="light">☀️ Light Mode</option>
+        <option value="warm">🕯️ Eye Protection</option>
+        <option value="auto">💻 Auto (OS)</option>
+      </select>
+
+      <button onclick="window.CarBot.toggleCart()" class="cb-btn cb-btn-secondary cb-btn-sm" style="position: relative;" aria-label="View Shopping Cart">
+        🛒
+        <span class="cb-cart-count" style="display: none; position: absolute; top: -6px; right: -6px; background: var(--accent-cyan); color: #000; border-radius: 10px; padding: 2px 6px; font-size: 0.7rem; font-weight: 800;">0</span>
+      </button>
+
+      <div id="cb-nav-auth-slot">
+        <a href="/login" class="cb-btn cb-btn-sm cb-btn-secondary">Login</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ==================== CATALOG CONTAINER ==================== -->
+  <main class="cb-container">
+    <div style="margin-bottom: 2rem; text-align: center;">
+      <span style="font-family: var(--font-tech); color: var(--accent-cyan); letter-spacing: 0.15em; text-transform: uppercase;">
+        Multi-Seller Automotive Marketplace
+      </span>
+      <h1 style="font-family: var(--font-display); font-size: 2.3rem; font-weight: 800; margin-top: 0.25rem;">
+        Car Spare Parts & Price Comparison
+      </h1>
+      <p style="color: var(--text-secondary); max-width: 680px; margin: 0.5rem auto 0 auto; font-size: 0.95rem;">
+        Select your vehicle for guaranteed fitment. Compare live prices across OEM, genuine, and high-performance aftermarket suppliers with transparent, itemized total costs.
+      </p>
+    </div>
+
+    <!-- ==================== VEHICLE COMPATIBILITY SELECTOR ==================== -->
+    <section class="fitment-bar" aria-label="Vehicle Fitment Filter">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <span style="font-size: 1.3rem;">🚘</span>
+          <h2 style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary); margin: 0;">
+            Vehicle Compatibility Filter
+          </h2>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">(Lock catalogue to your exact car)</span>
+        </div>
+        <div id="active-vehicle-tag" style="display: none;">
+          <span class="fitment-badge fitment-verified" id="active-vehicle-label">
+            ✓ 2021 BMW 3 Series 330i
+          </span>
+          <button onclick="clearVehicleFilter()" class="cb-btn cb-btn-sm cb-btn-secondary" style="margin-left: 0.5rem; padding: 2px 8px; font-size: 0.75rem;">Clear</button>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; align-items: end;">
+        <div>
+          <label style="font-size: 0.75rem; color: var(--text-secondary); display: block; margin-bottom: 0.25rem;">Manufacturer</label>
+          <select id="fit-make" class="cb-input" onchange="updateModelOptions()">
+            <option value="">-- All Makes --</option>
+            <option value="BMW">BMW</option>
+            <option value="Honda">Honda</option>
+            <option value="Toyota">Toyota</option>
+            <option value="Ford">Ford</option>
+            <option value="Audi">Audi</option>
+            <option value="Tesla">Tesla</option>
+            <option value="Hyundai">Hyundai</option>
+            <option value="Nissan">Nissan</option>
+            <option value="Mercedes-Benz">Mercedes-Benz</option>
+            <option value="Chevrolet">Chevrolet</option>
+          </select>
+        </div>
+
+        <div>
+          <label style="font-size: 0.75rem; color: var(--text-secondary); display: block; margin-bottom: 0.25rem;">Model</label>
+          <select id="fit-model" class="cb-input">
+            <option value="">-- Select Model --</option>
+          </select>
+        </div>
+
+        <div>
+          <label style="font-size: 0.75rem; color: var(--text-secondary); display: block; margin-bottom: 0.25rem;">Model Year</label>
+          <select id="fit-year" class="cb-input">
+            <option value="">-- All Years --</option>
+            <option value="2025">2025</option>
+            <option value="2024">2024</option>
+            <option value="2023">2023</option>
+            <option value="2022">2022</option>
+            <option value="2021">2021</option>
+            <option value="2020">2020</option>
+            <option value="2019">2019</option>
+            <option value="2018">2018</option>
+            <option value="2017">2017</option>
+            <option value="2016">2016</option>
+          </select>
+        </div>
+
+        <div>
+          <label style="font-size: 0.75rem; color: var(--text-secondary); display: block; margin-bottom: 0.25rem;">Fuel Type</label>
+          <select id="fit-fuel" class="cb-input">
+            <option value="">-- Any Fuel --</option>
+            <option value="Petrol">Petrol</option>
+            <option value="Diesel">Diesel</option>
+            <option value="Hybrid">Hybrid</option>
+            <option value="Electric">Electric (EV)</option>
+          </select>
+        </div>
+
+        <div>
+          <button onclick="applyVehicleFilter()" class="cb-btn cb-btn-primary" style="width: 100%; font-weight: 700;">
+            ⚡ Check Fitment
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 15 CATEGORY TABS ==================== -->
+    <div class="cat-scroll-container" id="category-filter-pills" role="tablist" aria-label="Parts Categories">
+      <button onclick="setCategory('all', this)" class="cb-chip active">All Categories (16)</button>
+      <button onclick="setCategory('Braking', this)" class="cb-chip">Braking</button>
+      <button onclick="setCategory('Engine', this)" class="cb-chip">Engine</button>
+      <button onclick="setCategory('Suspension & Steering', this)" class="cb-chip">Suspension & Steering</button>
+      <button onclick="setCategory('Electrical', this)" class="cb-chip">Electrical</button>
+      <button onclick="setCategory('Cooling', this)" class="cb-chip">Cooling</button>
+      <button onclick="setCategory('Transmission & Drivetrain', this)" class="cb-chip">Transmission</button>
+      <button onclick="setCategory('Fuel & Air Systems', this)" class="cb-chip">Fuel & Air</button>
+      <button onclick="setCategory('HVAC', this)" class="cb-chip">HVAC</button>
+      <button onclick="setCategory('Body & Exterior', this)" class="cb-chip">Body & Exterior</button>
+      <button onclick="setCategory('Interior', this)" class="cb-chip">Interior</button>
+      <button onclick="setCategory('Tyres & Wheels', this)" class="cb-chip">Tyres & Wheels</button>
+      <button onclick="setCategory('Exhaust & Emissions', this)" class="cb-chip">Exhaust & Emissions</button>
+      <button onclick="setCategory('Lubricants & Maintenance', this)" class="cb-chip">Lubricants</button>
+      <button onclick="setCategory('Accessories', this)" class="cb-chip">Accessories</button>
+      <button onclick="setCategory('EV Components', this)" class="cb-chip">EV Components</button>
+    </div>
+
+    <!-- ==================== SEARCH & QUICK FILTERS ==================== -->
+    <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 2rem; justify-content: space-between; align-items: center;">
+      <div style="flex: 1; min-width: 280px; position: relative;">
+        <input type="text" id="part-search-input" placeholder="Search by part name, OEM part number, brand, or component..." class="cb-input" oninput="filterParts()">
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+        <select id="sort-filter" class="cb-input" style="width: auto; padding: 0.45rem 0.8rem; font-size: 0.85rem;" onchange="filterParts()">
+          <option value="featured">Featured Parts</option>
+          <option value="price_asc">Lowest Base Price</option>
+          <option value="price_desc">Highest Base Price</option>
+          <option value="name_asc">Name A-Z</option>
+        </select>
+
+        <span style="font-size: 0.85rem; color: var(--text-secondary);" id="parts-count-label">
+          Showing 16 parts
+        </span>
+      </div>
+    </div>
+
+    <!-- ==================== PARTS CATALOG GRID ==================== -->
+    <div id="parts-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1.75rem;">
+      <div style="text-align: center; padding: 4rem 1rem; color: var(--text-secondary); grid-column: 1 / -1;">
+        <div style="font-size: 2.5rem; margin-bottom: 1rem;">📦</div>
+        <h3>Loading automotive spare parts catalogue...</h3>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== FIND THE BEST PRICE MODAL ==================== -->
+  <div class="cb-modal-overlay" id="price-compare-modal-overlay">
+    <div class="cb-modal" style="max-width: 820px; max-height: 90vh; overflow-y: auto;">
+      <div class="cb-card-header" style="border-bottom: 1px solid var(--border-subtle); padding-bottom: 1rem;">
+        <div>
+          <div style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 700; text-transform: uppercase;" id="pcm-category"></div>
+          <h2 class="cb-card-title" id="pcm-title" style="font-size: 1.35rem; margin-top: 0.2rem;">Multi-Seller Price Comparison</h2>
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;" id="pcm-oem"></div>
+        </div>
+        <button onclick="closeCompareModal()" style="background:none; border:none; color:var(--text-secondary); font-size:1.8rem; cursor:pointer;" aria-label="Close Modal">&times;</button>
+      </div>
+
+      <!-- Lowest Price Highlight Banner -->
+      <div id="pcm-best-banner" style="margin: 1.25rem 0; padding: 1rem 1.25rem; background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(0, 242, 254, 0.15)); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+        <div>
+          <div style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: #10b981; font-weight: 700;">
+            🏆 Lowest Verified Payable Cost
+          </div>
+          <div style="font-family: var(--font-display); font-size: 1.7rem; font-weight: 800; color: #fff;" id="pcm-best-total">
+            $0.00
+          </div>
+          <div style="font-size: 0.8rem; color: var(--text-secondary);" id="pcm-best-breakdown">
+            Base $0.00 + Delivery $0.00 + Tax $0.00
+          </div>
+        </div>
+        <div style="text-align: right;">
+          <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary);" id="pcm-best-seller">
+            Seller Name
+          </div>
+          <div style="font-size: 0.75rem; color: var(--text-muted);" id="pcm-best-eta">
+            ETA: 2 business days
+          </div>
+        </div>
+      </div>
+
+      <!-- Sorting Bar Inside Modal -->
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+        <span style="font-size: 0.82rem; color: var(--text-secondary);" id="pcm-offers-count">
+          Comparing 3 verified seller offers
+        </span>
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <label style="font-size: 0.78rem; color: var(--text-muted);">Sort Offers:</label>
+          <select id="pcm-sort-select" class="cb-input" style="padding: 0.35rem 0.6rem; font-size: 0.8rem;" onchange="resortOffers()">
+            <option value="cheapest_total">Lowest Total Cost</option>
+            <option value="best_value">Best Value for Money</option>
+            <option value="genuine_only">Genuine / OEM Only</option>
+            <option value="highest_rating">Highest Rated Seller</option>
+            <option value="fastest_delivery">Fastest Delivery</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Offers Table -->
+      <div style="overflow-x: auto;">
+        <table class="offers-table">
+          <thead>
+            <tr>
+              <th>Seller & Location</th>
+              <th>Condition</th>
+              <th>Base Price</th>
+              <th>Delivery</th>
+              <th>Tax</th>
+              <th>Total Payable</th>
+              <th>Stock / ETA</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="pcm-offers-tbody">
+            <!-- Dynamically populated -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Guarantee & Verification Notice -->
+      <div style="margin-top: 1.25rem; padding: 0.75rem 1rem; background: rgba(0,0,0,0.25); border-radius: 8px; font-size: 0.75rem; color: var(--text-muted); line-height: 1.45;">
+        <strong>🛡️ Transparent Marketplace Guarantee:</strong> All totals display the full estimated payable amount (base price + regional delivery + applicable sales tax). No surprise checkout fees. Compatibility verification applies to factory vehicle configurations. <em>Notice: Catalog records and supplier listings are benchmark demonstration records for price comparison modeling.</em>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PRODUCT SPECIFICATIONS MODAL ==================== -->
+  <div class="cb-modal-overlay" id="product-modal-overlay">
+    <div class="cb-modal" style="max-width: 640px;">
+      <div class="cb-card-header">
+        <h3 class="cb-card-title" id="pm-title">Product Details</h3>
+        <button onclick="closeProductModal()" style="background:none; border:none; color:var(--text-secondary); font-size:1.5rem; cursor:pointer;" aria-label="Close Modal">&times;</button>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 1.5rem; margin-top: 1.25rem;">
+        <img id="pm-img" src="" alt="" style="width: 100%; border-radius: 8px; object-fit: cover; border: 1px solid var(--border-subtle); max-height: 240px;">
+        <div>
+          <div style="font-size: 0.8rem; color: var(--accent-cyan); font-weight: 700; text-transform: uppercase;" id="pm-category"></div>
+          <h2 style="font-size: 1.2rem; margin: 0.25rem 0 0.5rem 0;" id="pm-name"></h2>
+          <div style="font-family: var(--font-display); font-size: 1.6rem; font-weight: 800; color: var(--accent-cyan); margin-bottom: 0.5rem;" id="pm-price"></div>
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;" id="pm-oem-spec"></div>
+          <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.4; margin-bottom: 0.75rem;" id="pm-desc"></p>
+          <div style="padding: 0.5rem 0.75rem; background: rgba(0,0,0,0.3); border-radius: 6px; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 1rem;" id="pm-compat"></div>
+          <button id="pm-compare-btn" class="cb-btn cb-btn-primary" style="width: 100%;">
+            ⚡ Compare Seller Offers
+          </button>
+        </div>
+      </div>
+      <div style="margin-top: 1.25rem; border-top: 1px solid var(--border-subtle); padding-top: 1rem;">
+        <h4 style="font-family: var(--font-tech); color: var(--text-primary); margin-bottom: 0.5rem;">TECHNICAL SPECIFICATIONS:</h4>
+        <div id="pm-specs" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.82rem; color: var(--text-secondary);"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE-OUT CART DRAWER ==================== -->
+  <div class="cb-cart-overlay" id="cb-cart-overlay" onclick="window.CarBot.toggleCart()"></div>
+  <aside class="cb-cart-drawer" id="cb-cart-drawer">
+    <div class="cb-cart-header">
+      <h3 style="font-family: var(--font-display); font-size: 1.15rem; color: var(--accent-cyan); display: flex; align-items: center; gap: 0.5rem;">
+        🛒 Shopping Cart
+      </h3>
+      <button onclick="window.CarBot.toggleCart()" style="background:none; border:none; color:var(--text-secondary); font-size:1.5rem; cursor:pointer;" aria-label="Close Cart">&times;</button>
+    </div>
+    <div class="cb-cart-body" id="cb-cart-items-container"></div>
+    <div class="cb-cart-footer">
+      <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">
+        <span>Subtotal</span>
+        <span id="cb-cart-subtotal">$0.00</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 700; color: var(--text-primary);">
+        <span>Total (incl. tax)</span>
+        <span id="cb-cart-total" style="color: var(--accent-cyan);">$0.00</span>
+      </div>
+      <button onclick="window.CarBot.checkout()" class="cb-btn cb-btn-primary" style="width: 100%;">
+        Confirm Simulated Order &rarr;
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== UNIFIED FLOATING CHATBOT ==================== -->
+  <button class="cb-chat-toggle" onclick="window.CarBot.toggleChat()" aria-label="Open Automotive Assistant">
+    💬
+  </button>
+  <div class="cb-chatbox" id="cb-chatbox">
+    <div class="cb-chat-header">
+      <h4>🚗 CarBot Assistant</h4>
+      <button onclick="window.CarBot.toggleChat()" style="background:none; border:none; color:var(--text-secondary); font-size:1.4rem; cursor:pointer;" aria-label="Close Chat">&times;</button>
+    </div>
+    <div class="cb-chat-messages" id="cb-chat-messages">
+      <div class="cb-chat-bubble bot">
+        <strong>Parts Specialist:</strong> Need help finding the best genuine price or verifying fitment for your engine or brake setup? Ask me!
+      </div>
+    </div>
+    <div class="cb-chat-suggestions">
+      <span class="cb-chip" onclick="window.CarBot.sendChatMessage('Cheapest brake pads for BMW 3 Series')">Brembo Brake Pads</span>
+      <span class="cb-chip" onclick="window.CarBot.sendChatMessage('Compare Mobil 1 full synthetic oil prices')">Synthetic Oil</span>
+      <span class="cb-chip" onclick="window.CarBot.sendChatMessage('Difference between OEM genuine and aftermarket spark plugs')">OEM vs Aftermarket</span>
+    </div>
+    <div class="cb-chat-input-bar">
+      <input type="text" id="cb-chat-input" placeholder="Ask about car parts, compatibility, or orders...">
+      <button onclick="window.CarBot.sendChatMessage()" class="cb-btn cb-btn-primary cb-btn-sm">Send</button>
+    </div>
+  </div>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="cb-footer" style="margin-top: 4rem;">
+    <div class="cb-footer-content">
+      <div class="cb-footer-brand">
+        <span class="cb-brand-icon">🚗</span>
+        <span class="cb-brand-text">CarBot</span>
+        <p>Smart Automotive Assistant & Real-Time Spare Parts Ecosystem</p>
+        <p class="cb-owner-text">Project Owner: <strong>Arshid Ahmad Malik</strong></p>
+      </div>
+      <div class="cb-footer-links">
+        <a href="/">Home</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/my-cars">Garage</a>
+        <a href="/models">Models</a>
+        <a href="/product">Parts Shop</a>
+        <a href="/workshop">Workshops</a>
+        <a href="/performance">Performance</a>
+      </div>
+    </div>
+    <div class="cb-footer-bottom">
+      <p>&copy; 2026 CarBot Platform. Built & engineered by Arshid Ahmad Malik. Multi-seller catalogue data refreshed continuously.</p>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="/static/js/carbot-core.js"></script>
+  <script>
+    const MODEL_MAP = {
+      'BMW': ['3 Series', '5 Series', 'X3', 'X5', 'M3'],
+      'Honda': ['Civic', 'Accord', 'CR-V', 'City'],
+      'Toyota': ['Corolla', 'Camry', 'RAV4', 'Fortuner', 'Prius'],
+      'Ford': ['Mustang', 'F-150', 'Focus', 'Explorer'],
+      'Audi': ['A4', 'A6', 'Q5', 'Q7'],
+      'Tesla': ['Model 3', 'Model Y', 'Model S'],
+      'Hyundai': ['Elantra', 'Sonata', 'Tucson', 'Creta'],
+      'Nissan': ['Altima', 'Sentra', 'Rogue', 'GT-R'],
+      'Mercedes-Benz': ['C-Class', 'E-Class', 'GLC', 'A-Class'],
+      'Chevrolet': ['Corvette', 'Camaro', 'Silverado', 'Malibu']
+    };
+
+    let allParts = [];
+    let currentCategory = 'all';
+    let selectedVehicle = null;
+    let currentPartOffers = [];
+    let currentComparingPart = null;
+
+    function updateModelOptions() {
+      const make = document.getElementById('fit-make').value;
+      const modelSelect = document.getElementById('fit-model');
+      modelSelect.innerHTML = '<option value="">-- Select Model --</option>';
+      if (MODEL_MAP[make]) {
+        MODEL_MAP[make].forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = m;
+          opt.textContent = m;
+          modelSelect.appendChild(opt);
+        });
+      }
+    }
+
+    async function loadParts() {
+      try {
+        const res = await fetch('/api/parts?limit=50');
+        const data = await res.json();
+        if (data.ok && data.parts) {
+          allParts = data.parts;
+          renderPartsGrid(allParts);
+        } else {
+          fallbackLoadLegacy();
+        }
+      } catch (e) {
+        console.warn("Could not load from /api/parts, trying fallback:", e);
+        fallbackLoadLegacy();
+      }
+    }
+
+    async function fallbackLoadLegacy() {
+      try {
+        const res = await fetch('/api/products');
+        const data = await res.json();
+        if (data.ok && data.products) {
+          allParts = data.products.map(p => ({
+            id: p.id,
+            name: p.name,
+            category: p.category,
+            brand: 'Certified OEM',
+            base_price: p.price,
+            price_inr: p.price_inr || Math.round(p.price * 83),
+            description: p.description,
+            image_url: p.image,
+            oem_part_number: 'N/A',
+            warranty: '1 Year Warranty',
+            in_stock: true,
+            compatibility: { notes: p.compatibility || 'Universal fitment' }
+          }));
+          renderPartsGrid(allParts);
+        }
+      } catch (err) {
+        document.getElementById('parts-grid').innerHTML = `
+          <div style="text-align:center; padding:3rem; color:#ef4444; grid-column:1/-1;">
+            Failed to load spare parts catalogue. Please ensure CarBot server is running.
+          </div>
+        `;
+      }
+    }
+
+    function applyVehicleFilter() {
+      const make = document.getElementById('fit-make').value;
+      const model = document.getElementById('fit-model').value;
+      const year = document.getElementById('fit-year').value;
+      const fuel = document.getElementById('fit-fuel').value;
+
+      if (!make && !model && !year) {
+        selectedVehicle = null;
+        document.getElementById('active-vehicle-tag').style.display = 'none';
+      } else {
+        selectedVehicle = { make, model, year, fuel };
+        document.getElementById('active-vehicle-label').textContent =
+          `✓ ${year || ''} ${make || ''} ${model || ''} ${fuel ? '(' + fuel + ')' : ''}`.trim();
+        document.getElementById('active-vehicle-tag').style.display = 'inline-flex';
+      }
+      filterParts();
+    }
+
+    function clearVehicleFilter() {
+      selectedVehicle = null;
+      document.getElementById('fit-make').value = '';
+      document.getElementById('fit-model').innerHTML = '<option value="">-- Select Model --</option>';
+      document.getElementById('fit-year').value = '';
+      document.getElementById('fit-fuel').value = '';
+      document.getElementById('active-vehicle-tag').style.display = 'none';
+      filterParts();
+    }
+
+    function getFitmentBadge(part) {
+      if (!selectedVehicle || (!selectedVehicle.make && !selectedVehicle.model)) {
+        return `<span class="fitment-badge fitment-universal">Universal Fit</span>`;
+      }
+
+      const comp = part.compatibility;
+      if (!comp) {
+        return `<span class="fitment-badge fitment-unknown" title="Requires verification with your 17-character VIN or OEM part number">Requires Verification</span>`;
+      }
+
+      if (comp.universal) {
+        return `<span class="fitment-badge fitment-universal">Universal Fit</span>`;
+      }
+
+      const makes = comp.makes || [];
+      const models = comp.models || [];
+      const years = comp.years || [];
+
+      const makeMatch = !selectedVehicle.make || makes.some(m => m.toLowerCase() === selectedVehicle.make.toLowerCase());
+      const modelMatch = !selectedVehicle.model || models.some(m => m.toLowerCase().includes(selectedVehicle.model.toLowerCase()) || selectedVehicle.model.toLowerCase().includes(m.toLowerCase()));
+      const yearMatch = !selectedVehicle.year || years.length === 0 || years.includes(parseInt(selectedVehicle.year));
+
+      if (makeMatch && modelMatch && yearMatch) {
+        return `<span class="fitment-badge fitment-verified">✓ Verified Fit</span>`;
+      } else if (makeMatch && !modelMatch) {
+        return `<span class="fitment-badge fitment-unknown" title="Requires verification with your 17-character VIN or OEM part number">Requires Verification</span>`;
+      } else {
+        return `<span class="fitment-badge fitment-incompatible">✕ Incompatible</span>`;
+      }
+    }
+
+    function renderPartsGrid(parts) {
+      const container = document.getElementById('parts-grid');
+      document.getElementById('parts-count-label').textContent = `Showing ${parts.length} parts`;
+
+      if (parts.length === 0) {
+        container.innerHTML = `
+          <div style="text-align: center; padding: 4rem 1rem; color: var(--text-secondary); grid-column: 1 / -1;">
+            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🔍</div>
+            <h3>No matching automotive parts found</h3>
+            <p style="font-size: 0.88rem; margin-top: 0.5rem;">Try relaxing your vehicle filter, search term, or category tab.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = parts.map(p => {
+        const badgeHtml = getFitmentBadge(p);
+        const oemBadge = p.oem_part_number && p.oem_part_number !== 'N/A'
+          ? `<span style="font-family: var(--font-tech); font-size: 0.72rem; color: var(--accent-cyan); background: rgba(0,242,254,0.1); padding: 2px 6px; border-radius: 4px;">OEM: ${p.oem_part_number}</span>`
+          : '';
+
+        const price = p.base_price || p.price || 0;
+        const priceInr = p.price_inr || Math.round(price * 83);
+        const stockStatus = p.in_stock
+          ? `<span style="color: #10b981; font-size: 0.75rem; font-weight: 700;">● In Stock</span>`
+          : `<span style="color: #ef4444; font-size: 0.75rem; font-weight: 700;">● Out of Stock</span>`;
+
+        return `
+          <div class="cb-card" style="display: flex; flex-direction: column; padding: 1.25rem;">
+            <div style="position: relative; overflow: hidden; border-radius: 8px; margin-bottom: 0.85rem; height: 180px; background: #000;">
+              <img src="${p.image_url || p.image || '/static/img/engine.jpeg'}" alt="${p.name}"
+                   style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease;"
+                   onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'">
+              <div style="position: absolute; top: 8px; left: 8px;">
+                ${badgeHtml}
+              </div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+              <span style="font-size: 0.72rem; color: var(--accent-cyan); font-weight: 700; text-transform: uppercase;">
+                ${p.category}
+              </span>
+              ${oemBadge}
+            </div>
+
+            <h3 style="font-size: 1.02rem; font-weight: 700; color: var(--text-primary); line-height: 1.35; margin-bottom: 0.4rem; min-height: 2.7rem;">
+              ${p.name}
+            </h3>
+
+            <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.5rem;">
+              Brand: <strong style="color: var(--text-secondary);">${p.brand || 'Automotive Grade'}</strong>
+            </div>
+
+            <p style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.4; margin-bottom: 1rem; flex: 1;">
+              ${(p.description || '').substring(0, 95)}...
+            </p>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; padding-top: 0.5rem; border-top: 1px solid var(--border-subtle);">
+              <div>
+                <span style="font-size: 0.72rem; color: var(--text-muted); display: block;">Starting from</span>
+                <div style="font-family: var(--font-display); font-size: 1.35rem; font-weight: 800; color: var(--text-primary);">
+                  $${price.toFixed(2)}
+                </div>
+                <span style="font-size: 0.72rem; color: var(--text-muted);">₹${priceInr.toLocaleString()}</span>
+              </div>
+              <div style="text-align: right;">
+                ${stockStatus}
+                <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">
+                  ${p.warranty || 'Certified'}
+                </div>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr auto; gap: 0.5rem;">
+              <button onclick="openPriceCompare('${p.id}')" class="cb-btn cb-btn-primary cb-btn-sm" style="font-weight: 700; font-size: 0.82rem;">
+                ⚡ Find Best Price
+              </button>
+              <button onclick="viewProductDetails('${p.id}')" class="cb-btn cb-btn-secondary cb-btn-sm" title="View Specifications" aria-label="View Specs">
+                ℹ️
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setCategory(cat, btn) {
+      currentCategory = cat;
+      document.querySelectorAll('#category-filter-pills .cb-chip').forEach(b => b.classList.remove('active'));
+      if (btn) {
+        btn.classList.add('active');
+      } else if (window.event && window.event.target) {
+        window.event.target.classList.add('active');
+      }
+      filterParts();
+    }
+
+    function filterParts() {
+      const q = (document.getElementById('part-search-input').value || '').trim().toLowerCase();
+      const sort = document.getElementById('sort-filter').value;
+      let filtered = [...allParts];
+
+      if (currentCategory !== 'all') {
+        filtered = filtered.filter(p => p.category && p.category.toLowerCase().includes(currentCategory.toLowerCase()));
+      }
+
+      if (q) {
+        filtered = filtered.filter(p =>
+          (p.name && p.name.toLowerCase().includes(q)) ||
+          (p.description && p.description.toLowerCase().includes(q)) ||
+          (p.brand && p.brand.toLowerCase().includes(q)) ||
+          (p.category && p.category.toLowerCase().includes(q)) ||
+          (p.oem_part_number && p.oem_part_number.toLowerCase().includes(q))
+        );
+      }
+
+      if (selectedVehicle && (selectedVehicle.make || selectedVehicle.model)) {
+        // Boost compatible parts to the top
+        filtered.sort((a, b) => {
+          const aFit = isPartCompatible(a, selectedVehicle);
+          const bFit = isPartCompatible(b, selectedVehicle);
+          return (bFit ? 1 : 0) - (aFit ? 1 : 0);
+        });
+      }
+
+      if (sort === 'price_asc') {
+        filtered.sort((a, b) => (a.base_price || a.price || 0) - (b.base_price || b.price || 0));
+      } else if (sort === 'price_desc') {
+        filtered.sort((a, b) => (b.base_price || b.price || 0) - (a.base_price || a.price || 0));
+      } else if (sort === 'name_asc') {
+        filtered.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+      }
+
+      renderPartsGrid(filtered);
+    }
+
+    function isPartCompatible(part, veh) {
+      const comp = part.compatibility;
+      if (!comp) return false;
+      if (comp.universal) return true;
+      const makes = comp.makes || [];
+      const models = comp.models || [];
+      const makeMatch = !veh.make || makes.some(m => m.toLowerCase() === veh.make.toLowerCase());
+      const modelMatch = !veh.model || models.some(m => m.toLowerCase().includes(veh.model.toLowerCase()) || veh.model.toLowerCase().includes(m.toLowerCase()));
+      return makeMatch && modelMatch;
+    }
+
+    // ==================== PRICE COMPARISON MODAL ENGINE ====================
+    async function openPriceCompare(partId) {
+      const part = allParts.find(p => p.id === partId);
+      if (!part) return;
+      currentComparingPart = part;
+
+      document.getElementById('pcm-category').textContent = part.category || 'Automotive Component';
+      document.getElementById('pcm-title').textContent = part.name;
+      document.getElementById('pcm-oem').textContent = `OEM Ref: ${part.oem_part_number || 'N/A'} • Brand: ${part.brand || 'OEM'}`;
+
+      const tbody = document.getElementById('pcm-offers-tbody');
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:2rem; color:var(--text-muted);">Fetching live multi-seller price quotes...</td></tr>`;
+      document.getElementById('price-compare-modal-overlay').classList.add('open');
+
+      try {
+        const res = await fetch(`/api/parts/${partId}/offers?sort=cheapest_total`);
+        const data = await res.json();
+        if (data.ok && data.offers && data.offers.length > 0) {
+          currentPartOffers = data.offers;
+          renderOffers(data.offers, data.best_total_offer);
+        } else {
+          renderFallbackOffers(part);
+        }
+      } catch (e) {
+        console.warn("Could not fetch offers, using fallback comparison:", e);
+        renderFallbackOffers(part);
+      }
+    }
+
+    function renderFallbackOffers(part) {
+      const base = part.base_price || part.price || 50;
+      const offers = [
+        {
+          id: 'off-1',
+          seller_name: 'Apex Motor Spares & Distribution',
+          seller_location: 'Central Depot, Austin TX',
+          seller_rating: 4.9,
+          review_count: 1420,
+          condition: 'New OEM Genuine',
+          price: base,
+          delivery_cost: 0,
+          tax: +(base * 0.08).toFixed(2),
+          total_cost: +(base + base * 0.08).toFixed(2),
+          in_stock: true,
+          delivery_eta_days: 2,
+          warranty_terms: '2-Year Manufacturer Warranty',
+          return_policy: '30-Day Free Returns'
+        },
+        {
+          id: 'off-2',
+          seller_name: 'Metro FastParts Logistics',
+          seller_location: 'Industrial Hub, Dallas TX',
+          seller_rating: 4.7,
+          review_count: 850,
+          condition: 'OEM Spec Premium Aftermarket',
+          price: +(base * 0.88).toFixed(2),
+          delivery_cost: 6.50,
+          tax: +(base * 0.88 * 0.08).toFixed(2),
+          total_cost: +(base * 0.88 + 6.50 + base * 0.88 * 0.08).toFixed(2),
+          in_stock: true,
+          delivery_eta_days: 1,
+          warranty_terms: '1-Year Limited Replacement',
+          return_policy: '14-Day Hassle-Free Returns'
+        },
+        {
+          id: 'off-3',
+          seller_name: 'Global Auto Salvage & Certified Refurb',
+          seller_location: 'Houston North Yard, TX',
+          seller_rating: 4.6,
+          review_count: 512,
+          condition: 'Certified Grade-A Refurbished',
+          price: +(base * 0.65).toFixed(2),
+          delivery_cost: 8.00,
+          tax: +(base * 0.65 * 0.08).toFixed(2),
+          total_cost: +(base * 0.65 + 8.00 + base * 0.65 * 0.08).toFixed(2),
+          in_stock: true,
+          delivery_eta_days: 4,
+          warranty_terms: '90-Day Functional Guarantee',
+          return_policy: 'Exchange Only'
+        }
+      ];
+      currentPartOffers = offers;
+      const sorted = [...offers].sort((a, b) => a.total_cost - b.total_cost);
+      renderOffers(sorted, sorted[0]);
+    }
+
+    function renderOffers(offers, bestOffer) {
+      document.getElementById('pcm-offers-count').textContent = `Comparing ${offers.length} verified sellers`;
+
+      if (bestOffer) {
+        document.getElementById('pcm-best-total').textContent = `$${bestOffer.total_cost.toFixed(2)}`;
+        document.getElementById('pcm-best-breakdown').textContent =
+          `Base $${bestOffer.price.toFixed(2)} + Delivery $${bestOffer.delivery_cost.toFixed(2)} + Tax $${bestOffer.tax.toFixed(2)}`;
+        document.getElementById('pcm-best-seller').textContent = `Sold by ${bestOffer.seller_name}`;
+        document.getElementById('pcm-best-eta').textContent = `ETA: ${bestOffer.delivery_eta_days || 2} business days`;
+      }
+
+      const tbody = document.getElementById('pcm-offers-tbody');
+      tbody.innerHTML = offers.map((off, idx) => {
+        const isLowest = bestOffer && off.id === bestOffer.id;
+        const conditionBadge = off.condition.toLowerCase().includes('oem')
+          ? `<span style="background:rgba(16,185,129,0.15); color:#10b981; padding:2px 6px; border-radius:4px; font-size:0.75rem; font-weight:700;">${off.condition}</span>`
+          : `<span style="background:rgba(59,130,246,0.15); color:#60a5fa; padding:2px 6px; border-radius:4px; font-size:0.75rem; font-weight:700;">${off.condition}</span>`;
+
+        return `
+          <tr class="offer-row" style="${isLowest ? 'border: 1px solid rgba(16, 185, 129, 0.5);' : ''}">
+            <td>
+              <div style="font-weight: 700; color: var(--text-primary);">
+                ${off.seller_name}
+                ${isLowest ? '<span class="best-badge">BEST DEAL</span>' : ''}
+              </div>
+              <div style="font-size: 0.74rem; color: var(--text-muted);">
+                📍 ${off.seller_location || 'Authorized Hub'} • ★ ${off.seller_rating || 4.8} (${off.review_count || 100}+)
+              </div>
+            </td>
+            <td>${conditionBadge}</td>
+            <td style="font-weight: 600;">$${off.price.toFixed(2)}</td>
+            <td style="color: ${off.delivery_cost === 0 ? '#10b981' : 'var(--text-secondary)'}; font-weight: 600;">
+              ${off.delivery_cost === 0 ? 'FREE' : '$' + off.delivery_cost.toFixed(2)}
+            </td>
+            <td style="font-size: 0.8rem; color: var(--text-muted);">$${off.tax.toFixed(2)}</td>
+            <td>
+              <div style="font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; color: ${isLowest ? '#10b981' : 'var(--text-primary)'};">
+                $${off.total_cost.toFixed(2)}
+              </div>
+            </td>
+            <td>
+              <div style="font-size: 0.78rem; color: #10b981; font-weight: 600;">● In Stock</div>
+              <div style="font-size: 0.72rem; color: var(--text-muted);">${off.delivery_eta_days || 2} business days</div>
+            </td>
+            <td>
+              <button onclick='addOfferToCart(${JSON.stringify(off).replace(/'/g, "&#39;")})'
+                      class="cb-btn ${isLowest ? 'cb-btn-primary' : 'cb-btn-secondary'} cb-btn-sm"
+                      style="font-size: 0.78rem; font-weight: 700;">
+                Select Offer
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function resortOffers() {
+      const mode = document.getElementById('pcm-sort-select').value;
+      let sorted = [...currentPartOffers];
+
+      if (mode === 'cheapest_total') {
+        sorted.sort((a, b) => a.total_cost - b.total_cost);
+      } else if (mode === 'best_value') {
+        sorted.sort((a, b) => (b.seller_rating / b.total_cost) - (a.seller_rating / a.total_cost));
+      } else if (mode === 'genuine_only') {
+        sorted.sort((a, b) => {
+          const aOEM = a.condition.toLowerCase().includes('oem') ? 1 : 0;
+          const bOEM = b.condition.toLowerCase().includes('oem') ? 1 : 0;
+          return bOEM - aOEM || a.total_cost - b.total_cost;
+        });
+      } else if (mode === 'highest_rating') {
+        sorted.sort((a, b) => (b.seller_rating || 0) - (a.seller_rating || 0));
+      } else if (mode === 'fastest_delivery') {
+        sorted.sort((a, b) => (a.delivery_eta_days || 3) - (b.delivery_eta_days || 3));
+      }
+
+      renderOffers(sorted, sorted[0]);
+    }
+
+    function addOfferToCart(offer) {
+      if (!currentComparingPart) return;
+      const cartItem = {
+        id: `${currentComparingPart.id}-${offer.id}`,
+        name: `${currentComparingPart.name} (${offer.condition})`,
+        price: offer.total_cost,
+        image: currentComparingPart.image_url || currentComparingPart.image || '/static/images/parts/placeholder.jpg',
+        seller: offer.seller_name,
+        quantity: 1
+      };
+      window.CarBot.addToCart(cartItem);
+      closeCompareModal();
+    }
+
+    function closeCompareModal() {
+      document.getElementById('price-compare-modal-overlay').classList.remove('open');
+    }
+
+    // ==================== PRODUCT DETAILS MODAL ====================
+    function viewProductDetails(partId) {
+      const p = allParts.find(item => item.id === partId);
+      if (!p) return;
+
+      document.getElementById('pm-img').src = p.image_url || p.image || '/static/images/parts/placeholder.jpg';
+      document.getElementById('pm-img').alt = p.name;
+      document.getElementById('pm-category').textContent = p.category;
+      document.getElementById('pm-name').textContent = p.name;
+      const price = p.base_price || p.price || 0;
+      const priceInr = p.price_inr || Math.round(price * 83);
+      document.getElementById('pm-price').textContent = `$${price.toFixed(2)} (₹${priceInr.toLocaleString()})`;
+      document.getElementById('pm-oem-spec').textContent = `OEM Part #: ${p.oem_part_number || 'Universal Specification'}`;
+      document.getElementById('pm-desc').textContent = p.description;
+
+      const compText = p.compatibility && p.compatibility.notes
+        ? p.compatibility.notes
+        : (p.compatibility && p.compatibility.makes ? p.compatibility.makes.join(', ') : 'Universal application across standard passenger vehicles.');
+      document.getElementById('pm-compat').textContent = `Compatibility: ${compText}`;
+
+      const specsContainer = document.getElementById('pm-specs');
+      if (p.specs) {
+        specsContainer.innerHTML = Object.keys(p.specs).map(k => `
+          <div><strong style="color:var(--text-primary);">${k}:</strong> ${p.specs[k]}</div>
+        `).join('');
+      } else {
+        specsContainer.innerHTML = `
+          <div><strong style="color:var(--text-primary);">Condition:</strong> Brand New</div>
+          <div><strong style="color:var(--text-primary);">Warranty:</strong> ${p.warranty || 'Certified'}</div>
+          <div><strong style="color:var(--text-primary);">Certification:</strong> ISO / TS 16949</div>
+          <div><strong style="color:var(--text-primary);">Manufacturer:</strong> ${p.brand || 'OEM Supplier'}</div>
+        `;
+      }
+
+      document.getElementById('pm-compare-btn').onclick = () => {
+        closeProductModal();
+        openPriceCompare(p.id);
+      };
+
+      document.getElementById('product-modal-overlay').classList.add('open');
+    }
+
+    function closeProductModal() {
+      document.getElementById('product-modal-overlay').classList.remove('open');
+    }
+
+    document.addEventListener('DOMContentLoaded', loadParts);
+  </script>
+</body>
+</html>
