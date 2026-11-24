@@ -56,7 +56,7 @@
     </ul>
 
     <div class="cb-nav-actions">
-      <select class="cb-theme-select" aria-label="Appearance Mode">
+      <select class="cb-theme-select" title="Appearance Mode" aria-label="Appearance Mode">
         <option value="dark">🌙 Dark Mode</option>
         <option value="light">☀️ Light Mode</option>
         <option value="warm">🕯️ Eye Protection</option>
@@ -173,19 +173,19 @@
         <form id="new-service-record-form" onsubmit="submitServiceRecord(event)">
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 0.8rem;">
             <div>
-              <label class="cb-label">Service Date *</label>
-              <input type="date" id="sh-input-date" class="cb-input" required>
+              <label for="sh-input-date" class="cb-label">Service Date *</label>
+              <input type="date" id="sh-input-date" class="cb-input" title="Service Date" aria-label="Service Date" required>
             </div>
             <div>
-              <label class="cb-label">Odometer (km) *</label>
-              <input type="number" id="sh-input-mileage" class="cb-input" min="0" placeholder="e.g. 52000" required>
+              <label for="sh-input-mileage" class="cb-label">Odometer (km) *</label>
+              <input type="number" id="sh-input-mileage" class="cb-input" min="0" placeholder="e.g. 52000" title="Odometer in km" aria-label="Odometer in km" required>
             </div>
           </div>
 
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 0.8rem;">
             <div>
-              <label class="cb-label">Service Type *</label>
-              <select id="sh-input-type" class="cb-select" required>
+              <label for="sh-input-type" class="cb-label">Service Type *</label>
+              <select id="sh-input-type" class="cb-select" title="Service Type" aria-label="Service Type" required>
                 <option value="Oil & Filter Change">Oil & Filter Change</option>
                 <option value="Brake Pad & Rotor Service">Brake Pad & Rotor Service</option>
                 <option value="Scheduled Periodic Maintenance">Scheduled Periodic Maintenance</option>
@@ -199,30 +199,30 @@
               </select>
             </div>
             <div>
-              <label class="cb-label">Workshop / Facility Name *</label>
-              <input type="text" id="sh-input-workshop" class="cb-input" placeholder="e.g. Apex Certified Auto Care" required>
+              <label for="sh-input-workshop" class="cb-label">Workshop / Facility Name *</label>
+              <input type="text" id="sh-input-workshop" class="cb-input" placeholder="e.g. Apex Certified Auto Care" title="Workshop Name" aria-label="Workshop Name" required>
             </div>
           </div>
 
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 0.8rem;">
             <div>
-              <label class="cb-label">Total Cost ($) *</label>
-              <input type="number" step="0.01" id="sh-input-cost" class="cb-input" placeholder="e.g. 185.00" required>
+              <label for="sh-input-cost" class="cb-label">Total Cost ($) *</label>
+              <input type="number" step="0.01" id="sh-input-cost" class="cb-input" placeholder="e.g. 185.00" title="Total Cost" aria-label="Total Cost" required>
             </div>
             <div>
-              <label class="cb-label">Invoice / Receipt Reference</label>
-              <input type="text" id="sh-input-invoice" class="cb-input" placeholder="e.g. INV-88421">
+              <label for="sh-input-invoice" class="cb-label">Invoice / Receipt Reference</label>
+              <input type="text" id="sh-input-invoice" class="cb-input" placeholder="e.g. INV-88421" title="Invoice Reference" aria-label="Invoice Reference">
             </div>
           </div>
 
           <div style="margin-bottom: 0.8rem;">
-            <label class="cb-label">Parts Replaced</label>
-            <input type="text" id="sh-input-parts" class="cb-input" placeholder="e.g. Brembo Ceramic Pads, Mobil 1 5W-30 Oil, Mann Filter">
+            <label for="sh-input-parts" class="cb-label">Parts Replaced</label>
+            <input type="text" id="sh-input-parts" class="cb-input" placeholder="e.g. Brembo Ceramic Pads, Mobil 1 5W-30 Oil, Mann Filter" title="Parts Replaced" aria-label="Parts Replaced">
           </div>
 
           <div class="cb-form-group">
-            <label class="cb-label">Technician Notes</label>
-            <textarea id="sh-input-notes" class="cb-textarea" rows="2" placeholder="Wear observations, torque specs, next recommended inspection..."></textarea>
+            <label for="sh-input-notes" class="cb-label">Technician Notes</label>
+            <textarea id="sh-input-notes" class="cb-textarea" rows="2" placeholder="Wear observations, torque specs, next recommended inspection..." title="Technician Notes" aria-label="Technician Notes"></textarea>
           </div>
 
           <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem;">
@@ -263,7 +263,7 @@
           </div>
           <div class="cb-form-group">
             <label for="car-engine" class="cb-label">Engine Type</label>
-            <select id="car-engine" class="cb-select">
+            <select id="car-engine" class="cb-select" title="Engine Type" aria-label="Engine Type">
               <option value="Petrol Turbo">Petrol Turbo</option>
               <option value="Petrol Naturally Aspirated">Petrol N/A</option>
               <option value="Diesel">Diesel</option>

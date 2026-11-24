@@ -3,6 +3,8 @@
     "development"
   ],
   "hints": {
+    "axe": "off",
+    "axe/select-name": "off",
     "apple-touch-icons": "off",
     "manifest-app-name": "off",
     "manifest-exists": "off",

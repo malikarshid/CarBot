@@ -123,7 +123,7 @@
     </ul>
 
     <div class="cb-nav-actions">
-      <select class="cb-theme-select" aria-label="Appearance Mode">
+      <select class="cb-theme-select" title="Appearance Mode" aria-label="Appearance Mode">
         <option value="dark">🌙 Dark Mode</option>
         <option value="light">☀️ Light Mode</option>
         <option value="warm">🕯️ Eye Protection</option>
@@ -176,7 +176,7 @@
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; align-items: end;">
         <div>
           <label for="fit-make" style="font-size: 0.75rem; color: var(--text-secondary); display: block; margin-bottom: 0.25rem;">Manufacturer</label>
-          <select id="fit-make" class="cb-input" aria-label="Manufacturer" onchange="updateModelOptions()">
+          <select id="fit-make" class="cb-input" title="Manufacturer" aria-label="Manufacturer" onchange="updateModelOptions()">
             <option value="">-- All Makes --</option>
             <option value="BMW">BMW</option>
             <option value="Honda">Honda</option>
@@ -193,14 +193,14 @@
 
         <div>
           <label for="fit-model" style="font-size: 0.75rem; color: var(--text-secondary); display: block; margin-bottom: 0.25rem;">Model</label>
-          <select id="fit-model" class="cb-input" aria-label="Model">
+          <select id="fit-model" class="cb-input" title="Model" aria-label="Model">
             <option value="">-- Select Model --</option>
           </select>
         </div>
 
         <div>
           <label for="fit-year" style="font-size: 0.75rem; color: var(--text-secondary); display: block; margin-bottom: 0.25rem;">Model Year</label>
-          <select id="fit-year" class="cb-input" aria-label="Model Year">
+          <select id="fit-year" class="cb-input" title="Model Year" aria-label="Model Year">
             <option value="">-- All Years --</option>
             <option value="2025">2025</option>
             <option value="2024">2024</option>
@@ -217,7 +217,7 @@
 
         <div>
           <label for="fit-fuel" style="font-size: 0.75rem; color: var(--text-secondary); display: block; margin-bottom: 0.25rem;">Fuel Type</label>
-          <select id="fit-fuel" class="cb-input" aria-label="Fuel Type">
+          <select id="fit-fuel" class="cb-input" title="Fuel Type" aria-label="Fuel Type">
             <option value="">-- Any Fuel --</option>
             <option value="Petrol">Petrol</option>
             <option value="Diesel">Diesel</option>
@@ -261,7 +261,7 @@
       </div>
 
       <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
-        <select id="sort-filter" class="cb-input" style="width: auto; padding: 0.45rem 0.8rem; font-size: 0.85rem;" aria-label="Sort parts by price or name" onchange="filterParts()">
+        <select id="sort-filter" class="cb-input" style="width: auto; padding: 0.45rem 0.8rem; font-size: 0.85rem;" title="Sort parts by price or name" aria-label="Sort parts by price or name" onchange="filterParts()">
           <option value="featured">Featured Parts</option>
           <option value="price_asc">Lowest Base Price</option>
           <option value="price_desc">Highest Base Price</option>
@@ -325,7 +325,7 @@
         </span>
         <div style="display: flex; gap: 0.5rem; align-items: center;">
           <label for="pcm-sort-select" style="font-size: 0.78rem; color: var(--text-muted);">Sort Offers:</label>
-          <select id="pcm-sort-select" class="cb-input" style="padding: 0.35rem 0.6rem; font-size: 0.8rem;" aria-label="Sort offers" onchange="resortOffers()">
+          <select id="pcm-sort-select" class="cb-input" style="padding: 0.35rem 0.6rem; font-size: 0.8rem;" title="Sort offers" aria-label="Sort offers" onchange="resortOffers()">
             <option value="cheapest_total">Lowest Total Cost</option>
             <option value="best_value">Best Value for Money</option>
             <option value="genuine_only">Genuine / OEM Only</option>

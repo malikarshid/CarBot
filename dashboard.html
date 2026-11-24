@@ -73,7 +73,7 @@
     </ul>
 
     <div class="cb-nav-actions">
-      <select class="cb-theme-select" aria-label="Appearance Mode">
+      <select class="cb-theme-select" title="Appearance Mode" aria-label="Appearance Mode">
         <option value="dark">🌙 Dark Mode</option>
         <option value="light">☀️ Light Mode</option>
         <option value="warm">🕯️ Eye Protection</option>
@@ -101,7 +101,7 @@
       <!-- Load From Garage Dropdown -->
       <div style="display: flex; align-items: center; gap: 0.75rem;">
         <label for="garage-car-picker" style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600;">CAR IN GARAGE:</label>
-        <select id="garage-car-picker" class="cb-select" style="width: auto; padding: 0.5rem 1rem;" onchange="loadCarFromGarage(this.value)">
+        <select id="garage-car-picker" class="cb-select" style="width: auto; padding: 0.5rem 1rem;" title="Select saved car from garage" aria-label="Select saved car from garage" onchange="loadCarFromGarage(this.value)">
           <option value="">-- Select Saved Car --</option>
         </select>
       </div>
@@ -304,8 +304,8 @@
       <!-- Estimator Controls Form -->
       <form id="repair-estimator-form" onsubmit="calculateRepairEstimate(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; align-items: end; margin-bottom: 2rem;">
         <div>
-          <label style="font-size: 0.8rem; color: var(--text-secondary); display: block; margin-bottom: 0.35rem;">Target Vehicle</label>
-          <select id="est-car-select" class="cb-input" onchange="syncEstimateVehicleCustom()">
+          <label for="est-car-select" style="font-size: 0.8rem; color: var(--text-secondary); display: block; margin-bottom: 0.35rem;">Target Vehicle</label>
+          <select id="est-car-select" name="est_car" class="cb-input" title="Target Vehicle" aria-label="Target Vehicle" onchange="syncEstimateVehicleCustom()">
             <option value="garage">Use Current Garage Car</option>
             <option value="BMW 3 Series 2021">BMW 3 Series (2021)</option>
             <option value="Honda Civic 2020">Honda Civic (2020)</option>
@@ -317,8 +317,8 @@
         </div>
 
         <div>
-          <label style="font-size: 0.8rem; color: var(--text-secondary); display: block; margin-bottom: 0.35rem;">Repair / Maintenance Job *</label>
-          <select id="est-job-select" class="cb-input" required>
+          <label for="est-job-select" style="font-size: 0.8rem; color: var(--text-secondary); display: block; margin-bottom: 0.35rem;">Repair / Maintenance Job *</label>
+          <select id="est-job-select" name="est_job" class="cb-input" title="Repair / Maintenance Job" aria-label="Repair / Maintenance Job" required>
             <option value="brake_pads_rotors">Front Brake Pads & Rotors Replacement</option>
             <option value="synthetic_oil_change">Full Synthetic Oil & Filter Service</option>
             <option value="ac_compressor_replacement">AC Compressor Replacement & Refrigerant Recharge</option>
@@ -333,8 +333,8 @@
         </div>
 
         <div>
-          <label style="font-size: 0.8rem; color: var(--text-secondary); display: block; margin-bottom: 0.35rem;">Workshop Rate Tier</label>
-          <select id="est-rate-select" class="cb-input">
+          <label for="est-rate-select" style="font-size: 0.8rem; color: var(--text-secondary); display: block; margin-bottom: 0.35rem;">Workshop Rate Tier</label>
+          <select id="est-rate-select" name="est_rate" class="cb-input" title="Workshop Rate Tier" aria-label="Workshop Rate Tier">
             <option value="95">Independent Workshop ($95/hr)</option>
             <option value="110">Specialist Multi-Brand ($110/hr)</option>
             <option value="165">Authorized Dealership ($165/hr)</option>
