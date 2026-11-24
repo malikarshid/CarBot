@@ -1,11 +1,16 @@
 CarBot Platform Software License
-Copyright (c) 2026 Arshid Ahmad Malik. All Rights Reserved.
+Copyright (c) 2025–2026 Arshid Ahmad Malik (Original Architect & Developer) and Project Contributors.
+All Rights Reserved.
 
-Permission is hereby granted to authorized users of CarBot to use, run, study, and modify the software for internal, educational, and development purposes.
+Permission is hereby granted to any person obtaining a copy of this software and associated documentation files (the "Software") to use, run, study, adapt, and modify the Software for educational, demonstration, and personal evaluation purposes, subject to the following conditions:
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+1. Attribution & Notices: The above copyright notice, this permission notice, and the third-party acknowledgements in THIRD_PARTY_NOTICES.md must be included in all copies or substantial portions of the Software.
 
-Third-Party Components and Attributions:
-- OpenStreetMap Nominatim and Overpass API data: (c) OpenStreetMap contributors, licensed under Open Database License (ODbL).
-- Leaflet.js: (c) Vladimir Agafonkin, Leaflet contributors.
-- Three.js: (c) mrdoob and Three.js contributors.
+2. Original Author Recognition: All downstream forks, mirrors, and public repository distributions must visibly credit Arshid Ahmad Malik as the original platform architect and developer in the primary documentation (README.md).
+
+3. Trademark & Branding: The name "CarBot" and associated brand identifiers may not be used to endorse or promote derivative commercial products without specific prior written authorization.
+
+4. Disclaimer of Warranty: THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Third-Party Components:
+For full details on third-party licenses (OpenStreetMap, Leaflet.js, Three.js, Flask, Werkzeug, Requests, NumPy, and Pytest), see THIRD_PARTY_NOTICES.md.
