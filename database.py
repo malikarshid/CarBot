@@ -220,6 +220,7 @@ class PostgresConnectionWrapper:
         self._conn = raw_conn
         self._pool = pool
         self._closed = False
+        self._broken = False
 
     def cursor(self):
         return PostgresCursorWrapper(self._conn.cursor())
@@ -228,15 +229,29 @@ class PostgresConnectionWrapper:
         self._conn.commit()
 
     def rollback(self):
-        self._conn.rollback()
+        try:
+            self._conn.rollback()
+        except Exception:
+            self._broken = True
+
+    def mark_broken(self):
+        self._broken = True
 
     def close(self):
         if not self._closed:
             self._closed = True
+            raw_closed = getattr(self._conn, 'closed', 0)
+            is_dead = self._broken or (isinstance(raw_closed, int) and raw_closed != 0)
             if self._pool and not getattr(self._pool, 'closed', False):
-                self._pool.putconn(self._conn)
+                if is_dead:
+                    self._pool.putconn(self._conn, close=True)
+                else:
+                    self._pool.putconn(self._conn)
             else:
-                self._conn.close()
+                try:
+                    self._conn.close()
+                except Exception:
+                    pass
 
 
 def get_pg_connection_pool(database_url: str):
@@ -272,16 +287,40 @@ def get_db():
     """
     Get a database connection with dictionary-like row access, safely closed after context exits.
     Automatically routes to PostgreSQL connection pool or SQLite connection based on configuration.
+    Includes connection liveness verification for resilient serverless resumption.
     """
     backend = get_database_backend()
     if backend == 'postgres':
         db_url = get_db_path()
         pool = get_pg_connection_pool(db_url)
-        conn = pool.getconn()
+        conn = None
+        for _ in range(3):
+            candidate = pool.getconn()
+            if getattr(candidate, 'closed', 0) != 0:
+                try:
+                    pool.putconn(candidate, close=True)
+                except Exception:
+                    pass
+                continue
+            try:
+                with candidate.cursor() as test_cur:
+                    test_cur.execute("SELECT 1;")
+                conn = candidate
+                break
+            except Exception:
+                try:
+                    pool.putconn(candidate, close=True)
+                except Exception:
+                    pass
+
+        if conn is None:
+            conn = pool.getconn()
+
         wrapped_conn = PostgresConnectionWrapper(conn, pool)
         try:
             yield wrapped_conn
         except Exception:
+            wrapped_conn.mark_broken()
             try:
                 wrapped_conn.rollback()
             except Exception:
