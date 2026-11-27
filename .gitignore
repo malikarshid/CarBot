@@ -88,3 +88,5 @@ instance/
 .chrome-debug/
 .chrome_debug_profile/
 .edge_profile/
+.neon
+node_modules/

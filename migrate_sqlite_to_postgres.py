@@ -13,6 +13,18 @@ import argparse
 import logging
 from typing import Dict, Any, List
 
+try:
+    from dotenv import load_dotenv
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    backend_env = os.path.join(base_dir, 'backend', '.env')
+    root_env = os.path.join(base_dir, '.env')
+    if os.path.isfile(backend_env):
+        load_dotenv(backend_env, override=False)
+    if os.path.isfile(root_env):
+        load_dotenv(root_env, override=False)
+except ImportError:
+    pass
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("CarBot.Migration")
 
