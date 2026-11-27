@@ -12,13 +12,23 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from typing import Optional, Dict, List, Any
 import re
 
-DB_PATH = os.environ.get('DATABASE_PATH', os.path.join(os.path.dirname(__file__), 'carbot.db'))
+def get_db_path() -> str:
+    """Resolve database path from DATABASE_URL or DATABASE_PATH environment variables."""
+    db_url = os.environ.get('DATABASE_URL')
+    if db_url:
+        if db_url.startswith('sqlite:///'):
+            return db_url.replace('sqlite:///', '')
+        return db_url
+    return os.environ.get('DATABASE_PATH', os.path.join(os.path.dirname(__file__), 'carbot.db'))
+
+
+DB_PATH = get_db_path()
 
 
 @contextmanager
 def get_db():
     """Get a database connection with dictionary-like row access, safely closed after context exits."""
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(get_db_path())
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
     try:
@@ -190,6 +200,47 @@ def init_db():
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
                 FOREIGN KEY (car_id) REFERENCES cars(id) ON DELETE CASCADE
+            );
+        """)
+
+        # 9. Contact Inquiries Table (Owner Inbound Messages)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS contact_inquiries (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                email TEXT NOT NULL,
+                mobile TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                message TEXT NOT NULL,
+                ip_address TEXT,
+                user_agent TEXT,
+                email_sent INTEGER DEFAULT 0,
+                status TEXT DEFAULT 'New',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        """)
+
+        # 10. User Activity Audit Log
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS user_activity (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER,
+                action TEXT NOT NULL,
+                details_json TEXT,
+                ip_address TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+            );
+        """)
+
+        # 11. Application Settings & Runtime Configuration
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS app_settings (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL,
+                description TEXT,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
         """)
         
@@ -975,6 +1026,83 @@ def delete_service_history_record(record_id: int, user_id: Optional[int] = None)
         cursor.execute("DELETE FROM service_history WHERE id = ?", (record_id,))
         conn.commit()
         return cursor.rowcount > 0
+
+
+# ==========================================
+# Contact Inquiries & Platform Helpers
+# ==========================================
+
+def save_contact_inquiry(name: str, email: str, mobile: str, subject: str, reason: str,
+                         message: str, ip_address: str = '', user_agent: str = '',
+                         email_sent: int = 0) -> int:
+    """Save an inbound contact inquiry to the database and return its primary key ID."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            INSERT INTO contact_inquiries (name, email, mobile, subject, reason, message, ip_address, user_agent, email_sent)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (name.strip(), email.strip(), mobile.strip(), subject.strip(), reason.strip(),
+              message.strip(), ip_address, user_agent, int(email_sent)))
+        conn.commit()
+        return cursor.lastrowid
+
+
+def get_contact_inquiries(limit: int = 50) -> List[Dict[str, Any]]:
+    """Retrieve recent contact inquiries for audit and administration."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT * FROM contact_inquiries ORDER BY created_at DESC LIMIT ?
+        """, (limit,))
+        return [dict(row) for row in cursor.fetchall()]
+
+
+def update_contact_inquiry_email_status(inquiry_id: int, email_sent: int) -> bool:
+    """Update email dispatch status for an inquiry."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("UPDATE contact_inquiries SET email_sent = ? WHERE id = ?", (int(email_sent), inquiry_id))
+        conn.commit()
+        return cursor.rowcount > 0
+
+
+def log_user_activity(action: str, user_id: Optional[int] = None, details: Optional[Dict[str, Any]] = None,
+                      ip_address: str = '') -> int:
+    """Record a user or system event in the audit trail."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        details_str = json.dumps(details) if details else None
+        cursor.execute("""
+            INSERT INTO user_activity (user_id, action, details_json, ip_address)
+            VALUES (?, ?, ?, ?)
+        """, (user_id, action, details_str, ip_address))
+        conn.commit()
+        return cursor.lastrowid
+
+
+def get_app_setting(key: str, default: Any = None) -> Any:
+    """Retrieve an application setting value by key."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT value FROM app_settings WHERE key = ?", (key,))
+        row = cursor.fetchone()
+        return row['value'] if row else default
+
+
+def set_app_setting(key: str, value: str, description: str = '') -> bool:
+    """Set or update an application setting key-value pair."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            INSERT INTO app_settings (key, value, description, updated_at)
+            VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT(key) DO UPDATE SET
+                value = excluded.value,
+                description = excluded.description,
+                updated_at = CURRENT_TIMESTAMP
+        """, (key, str(value), description))
+        conn.commit()
+        return True
 
 
 # Auto-initialize database on import

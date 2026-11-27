@@ -40,7 +40,16 @@ Thumbs.db
 
 # Environment variables and secrets
 .env
+.env.*
+.env.local
 *.env.local
+backend/.env
+frontend/.env
+!.env.example
+!.env.development.example
+!.env.production.example
+!backend/.env.example
+!frontend/.env.example
 
 # Databases
 *.db
@@ -68,3 +77,14 @@ htmlcov/
 # Temporary files
 *.tmp
 *.temp
+
+# Backups and Local Instance
+backups/
+instance/
+*.zip
+*.tar.gz
+
+# Browser debugging and temporary profiles
+.chrome-debug/
+.chrome_debug_profile/
+.edge_profile/

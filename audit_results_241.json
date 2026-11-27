@@ -1,0 +1,248 @@
+{
+  "baseline_tests": null,
+  "frontend_pages": {
+    "/": {
+      "status_code": 200,
+      "has_viewport": true,
+      "has_owner": true,
+      "has_header_version": "CarBot 2.4.0 by Arshid Ahmad Malik"
+    },
+    "/dashboard": {
+      "status_code": 200,
+      "has_viewport": true,
+      "has_owner": true,
+      "has_header_version": "CarBot 2.4.0 by Arshid Ahmad Malik"
+    },
+    "/my-cars": {
+      "status_code": 200,
+      "has_viewport": true,
+      "has_owner": true,
+      "has_header_version": "CarBot 2.4.0 by Arshid Ahmad Malik"
+    },
+    "/models": {
+      "status_code": 200,
+      "has_viewport": true,
+      "has_owner": true,
+      "has_header_version": "CarBot 2.4.0 by Arshid Ahmad Malik"
+    },
+    "/product": {
+      "status_code": 200,
+      "has_viewport": true,
+      "has_owner": true,
+      "has_header_version": "CarBot 2.4.0 by Arshid Ahmad Malik"
+    },
+    "/workshop": {
+      "status_code": 200,
+      "has_viewport": true,
+      "has_owner": true,
+      "has_header_version": "CarBot 2.4.0 by Arshid Ahmad Malik"
+    },
+    "/performance": {
+      "status_code": 200,
+      "has_viewport": true,
+      "has_owner": true,
+      "has_header_version": "CarBot 2.4.0 by Arshid Ahmad Malik"
+    },
+    "/login": {
+      "status_code": 200,
+      "has_viewport": true,
+      "has_owner": true,
+      "has_header_version": "CarBot 2.4.0 by Arshid Ahmad Malik"
+    },
+    "/signup": {
+      "status_code": 200,
+      "has_viewport": true,
+      "has_owner": true,
+      "has_header_version": "CarBot 2.4.0 by Arshid Ahmad Malik"
+    }
+  },
+  "api_endpoints": {
+    "/api/health": {
+      "method": "GET",
+      "status_code": 200,
+      "expected_code": 200,
+      "passed": true
+    },
+    "/api/owner-info": {
+      "method": "GET",
+      "status_code": 200,
+      "expected_code": 200,
+      "passed": true
+    },
+    "/api/performance": {
+      "method": "GET",
+      "status_code": 200,
+      "expected_code": 200,
+      "passed": true
+    },
+    "/api/performance/ping": {
+      "method": "POST",
+      "status_code": 200,
+      "expected_code": 200,
+      "passed": true
+    },
+    "/api/parts": {
+      "method": "GET",
+      "status_code": 200,
+      "expected_code": 200,
+      "passed": true
+    },
+    "/api/workshops": {
+      "method": "GET",
+      "status_code": 200,
+      "expected_code": 200,
+      "passed": true
+    },
+    "/api/contact/reasons": {
+      "method": "GET",
+      "status_code": 200,
+      "expected_code": 200,
+      "passed": true
+    },
+    "/api/model-info": {
+      "method": "GET",
+      "status_code": 200,
+      "expected_code": 200,
+      "passed": true
+    },
+    "/api/predict-engine-health": {
+      "method": "POST",
+      "status_code": 200,
+      "expected_code": 200,
+      "passed": true
+    },
+    "/api/chatbot": {
+      "method": "POST",
+      "status_code": 200,
+      "expected_code": 200,
+      "passed": true
+    },
+    "/api/cart/validate": {
+      "method": "POST",
+      "status_code": 200,
+      "expected_code": 200,
+      "passed": true
+    },
+    "/api/nonexistent_audit_endpoint": {
+      "method": "GET",
+      "status_code": 404,
+      "expected_code": 404,
+      "passed": true
+    }
+  },
+  "auth_isolation": {
+    "user_a_registered": true,
+    "user_b_registered": true,
+    "user_a_logged_in": true,
+    "user_b_logged_in": true,
+    "car_created_by_user_a": true,
+    "car_visible_to_user_a": true,
+    "car_isolated_from_user_b": true,
+    "unauthorized_access_prevented": true,
+    "service_record_created": true,
+    "car_deleted_by_owner": true
+  },
+  "vehicle_crud": {},
+  "marketplace_cart": {
+    "parts_total": 16,
+    "filtered_braking_parts": 1,
+    "offers_for_sample_part": 3,
+    "cart_validation_success": true
+  },
+  "workshop_quotes": {
+    "workshops_count": 5,
+    "quote_endpoint_status": 201,
+    "quote_submitted": true
+  },
+  "telemetry_diagnostics": {},
+  "contact_persistence": {
+    "api_status": 201,
+    "database_row_persisted": true,
+    "delivery_mode": "unknown",
+    "secret_exposed": false
+  },
+  "smtp_audit": {
+    "configured_in_env": false,
+    "actual_delivery_status": "NOT TESTED / BLOCKED (Awaiting Production SMTP Credentials)",
+    "fallback_simulation_working": false
+  },
+  "static_assets": {
+    "total_unique_assets": 5,
+    "verified_count": 5,
+    "broken_count": 0,
+    "broken_assets": []
+  },
+  "accessibility_ux": {
+    "templates_audited": {
+      "index.html": {
+        "has_viewport": true,
+        "aria_labels_count": 11,
+        "unlabelled_inputs": 0
+      },
+      "dashboard.html": {
+        "has_viewport": true,
+        "aria_labels_count": 10,
+        "unlabelled_inputs": 0
+      },
+      "my-cars.html": {
+        "has_viewport": true,
+        "aria_labels_count": 19,
+        "unlabelled_inputs": 0
+      },
+      "models.html": {
+        "has_viewport": true,
+        "aria_labels_count": 5,
+        "unlabelled_inputs": 0
+      },
+      "product.html": {
+        "has_viewport": true,
+        "aria_labels_count": 20,
+        "unlabelled_inputs": 0
+      },
+      "workshop.html": {
+        "has_viewport": true,
+        "aria_labels_count": 8,
+        "unlabelled_inputs": 0
+      },
+      "performance.html": {
+        "has_viewport": true,
+        "aria_labels_count": 5,
+        "unlabelled_inputs": 0
+      },
+      "login.html": {
+        "has_viewport": true,
+        "aria_labels_count": 2,
+        "unlabelled_inputs": 0
+      },
+      "signup.html": {
+        "has_viewport": true,
+        "aria_labels_count": 2,
+        "unlabelled_inputs": 0
+      }
+    },
+    "has_mobile_mq": true,
+    "has_small_mobile_mq": true,
+    "has_reduced_motion": true
+  },
+  "security_env": {
+    "gitignore_exists": true,
+    "gitignore_protects_env": true,
+    "backend_env_exists": true,
+    "backend_env_example_exists": true,
+    "example_file_has_no_secrets": true
+  },
+  "database_audit": {
+    "integrity": "ok",
+    "counts": {
+      "users": 59,
+      "cars": 26,
+      "parts": 16,
+      "part_offers": 44,
+      "service_providers": 19,
+      "service_requests": 17,
+      "service_history": 7,
+      "orders": 14,
+      "contact_inquiries": 45
+    }
+  }
+}

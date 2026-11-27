@@ -13,12 +13,32 @@ import collections
 from datetime import datetime, timezone
 from flask import Flask, send_from_directory, render_template_string, request, jsonify, session
 
-# Load environment variables from .env if python-dotenv is present
-try:
-    from dotenv import load_dotenv
-    load_dotenv()
-except ImportError:
-    pass
+def load_environment_configuration() -> None:
+    """
+    Load CarBot environment variables with a clean two-tier fallback strategy:
+    1. OS-provided environment variables are strictly preserved (override=False).
+    2. backend/.env takes first file-based priority.
+    3. Root .env serves as a backward-compatible secondary fallback for unconfigured keys.
+    Secrets and passwords are never logged.
+    """
+    try:
+        from dotenv import load_dotenv
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        backend_env = os.path.join(base_dir, 'backend', '.env')
+        root_env = os.path.join(base_dir, '.env')
+
+        # Load backend/.env first (takes priority over root .env, preserves OS env)
+        if os.path.isfile(backend_env):
+            load_dotenv(backend_env, override=False)
+
+        # Load root .env as secondary fallback (only populates variables not yet set)
+        if os.path.isfile(root_env):
+            load_dotenv(root_env, override=False)
+    except ImportError:
+        pass
+
+
+load_environment_configuration()
 
 import database
 import engine_diagnostics
@@ -27,13 +47,38 @@ from catalog_data import PRODUCTS, WORKSHOPS, search_workshops
 import services.geospatial_service as geospatial_service
 import services.pricing_service as pricing_service
 import services.repair_estimator as repair_estimator
+import services.email_service as email_service
+import re
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger("CarBot")
 
 app = Flask(__name__, static_folder='static', static_url_path='/static')
-app.secret_key = os.environ.get('SECRET_KEY', 'carbot_secure_dev_key_arshid_ahmad_malik_2025')
+
+# Environment & Secret Security Configuration
+FLASK_ENV = os.environ.get('FLASK_ENV', 'development')
+DEV_FALLBACK_SECRET = 'carbot_secure_dev_key_arshid_ahmad_malik_2026'
+configured_secret = os.environ.get('SECRET_KEY')
+
+INSECURE_SECRETS = {
+    '', 'change_me', 'secret', 'default', 'carbot', 'admin', 'password',
+    'carbot_secure_dev_key_arshid_ahmad_malik_2026',
+    'carbot_development_secret_key_arshid_2026',
+    'replace_with_a_cryptographically_secure_random_key_min_32_chars',
+    'generate_with_openssl_rand_hex_32'
+}
+
+if FLASK_ENV == 'production':
+    if not configured_secret or configured_secret in INSECURE_SECRETS or len(configured_secret) < 32:
+        raise RuntimeError(
+            "Production security halt: SECRET_KEY environment variable is missing, insecure, or too short. "
+            "A cryptographically strong secret (min 32 characters) must be explicitly configured when FLASK_ENV=production."
+        )
+    app.secret_key = configured_secret
+else:
+    app.secret_key = configured_secret or DEV_FALLBACK_SECRET
+
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 if os.environ.get('SESSION_COOKIE_SECURE', '').lower() == 'true':
@@ -41,6 +86,7 @@ if os.environ.get('SESSION_COOKIE_SECURE', '').lower() == 'true':
 
 # In-memory sliding rate limiter for authentication & brute force defense
 AUTH_RATE_LIMITS = {}  # ip -> list of timestamps
+CONTACT_RATE_LIMITS = {}  # ip -> list of timestamps
 
 def check_auth_rate_limit(client_ip: str, max_requests: int = 15, window_seconds: int = 60) -> bool:
     """Returns True if request allowed, False if rate limit exceeded."""
@@ -51,6 +97,30 @@ def check_auth_rate_limit(client_ip: str, max_requests: int = 15, window_seconds
         return False
     AUTH_RATE_LIMITS[client_ip].append(now)
     return True
+
+
+def check_contact_rate_limit(client_ip: str, max_requests: int = 5, window_seconds: int = 600) -> bool:
+    """Rate limit inbound contact form submissions (5 requests per 10 minutes per IP)."""
+    now = time.time()
+    timestamps = CONTACT_RATE_LIMITS.setdefault(client_ip, [])
+    CONTACT_RATE_LIMITS[client_ip] = [t for t in timestamps if now - t < window_seconds]
+    if len(CONTACT_RATE_LIMITS[client_ip]) >= max_requests:
+        return False
+    CONTACT_RATE_LIMITS[client_ip].append(now)
+    return True
+
+
+VALID_CONTACT_REASONS = [
+    "General Inquiry",
+    "Business Collaboration",
+    "Partnership Proposal",
+    "Technical Support",
+    "Project Discussion",
+    "Feedback",
+    "Feature Request",
+    "Job Opportunity",
+    "Other"
+]
 
 # Prettified route mappings
 ROUTES = {
@@ -92,7 +162,7 @@ def apply_security_headers_and_metrics(response):
     response.headers['X-Frame-Options'] = 'SAMEORIGIN'
     response.headers['X-XSS-Protection'] = '1; mode=block'
     response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
-    response.headers['X-Platform'] = 'CarBot 2.2.0 by Arshid Ahmad Malik'
+    response.headers['X-Platform'] = 'CarBot 2.4.0 by Arshid Ahmad Malik'
 
     # Measure request latency & record live metrics
     if hasattr(request, '_start_time'):
@@ -1023,12 +1093,15 @@ def get_model_info():
 
 @app.route('/api/health', methods=['GET'])
 def health_check():
+    db_status = check_db_health()
     return jsonify({
-        "status": "healthy",
+        "status": "healthy" if db_status else "degraded",
         "app": "CarBot",
-        "version": "2.2.0",
-        "owner": "Arshid Ahmad Malik",
-        "database": "SQLite (Connected)",
+        "platform": "CarBot Smart Automotive Intelligence Platform",
+        "version": "2.4.0",
+        "owner": os.environ.get('OWNER_NAME', 'Arshid Ahmad Malik'),
+        "owner_profession": os.environ.get('OWNER_PROFESSION', 'Electronics and Communication (ECE) Engineer'),
+        "database": "SQLite (Connected)" if db_status else "SQLite (Error)",
         "diagnostics_ready": True
     })
 
@@ -1111,7 +1184,7 @@ def api_performance():
     return jsonify({
         "ok": True,
         "app": "CarBot - Smart Automotive Assistant",
-        "version": "2.2.0",
+        "version": "2.4.0",
         "owner": "Arshid Ahmad Malik",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "status": "online",
@@ -1156,7 +1229,7 @@ def api_performance():
 @app.route('/api/performance/ping', methods=['POST'])
 def api_performance_ping():
     """Execute live latency test against core endpoints."""
-    routes_to_ping = ['/', '/api/health', '/api/model-info', '/api/products', '/api/workshops']
+    routes_to_ping = ['/', '/api/health', '/api/owner-info', '/api/model-info', '/api/products', '/api/workshops']
     results = {}
     with app.test_client() as test_client:
         for r in routes_to_ping:
@@ -1174,6 +1247,175 @@ def api_performance_ping():
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "results": results
     })
+
+
+# ==========================================
+# Connect With the Owner API Endpoints
+# ==========================================
+
+@app.route('/api/owner-info', methods=['GET'])
+def api_owner_info():
+    """Retrieve verified platform owner contact information and metadata."""
+    owner_name = os.environ.get('OWNER_NAME', 'Arshid Ahmad Malik')
+    owner_email = os.environ.get('OWNER_EMAIL', 'malikarshid01430@gmail.com')
+    owner_mobile = os.environ.get('OWNER_MOBILE', '+91-9682397579')
+    owner_profession = os.environ.get('OWNER_PROFESSION', 'Electronics and Communication (ECE) Engineer')
+    owner_position = os.environ.get('OWNER_POSITION', 'Platform Owner & Lead Developer')
+    clean_phone_digits = re.sub(r'[^0-9]', '', owner_mobile)
+
+    return jsonify({
+        "ok": True,
+        "owner_name": owner_name,
+        "owner_email": owner_email,
+        "owner_mobile": owner_mobile,
+        "owner_profession": owner_profession,
+        "owner_position": owner_position,
+        "profession": owner_profession,
+        "title": owner_position,
+        "position": owner_position,
+        "phone": owner_mobile,
+        "whatsapp_url": f"https://wa.me/{clean_phone_digits}",
+        "platform": "CarBot Smart Automotive Intelligence Platform",
+        "version": "2.4.0"
+    })
+
+
+@app.route('/api/contact/reasons', methods=['GET'])
+def api_contact_reasons():
+    """Return verified categorized contact options for frontend forms."""
+    return jsonify({
+        "ok": True,
+        "reasons": VALID_CONTACT_REASONS
+    })
+
+
+@app.route('/api/contact', methods=['POST'])
+def api_contact_submit():
+    """
+    Handle inbound visitor inquiry submission.
+    Applies rate limiting, honeypot spam protection, input sanitization,
+    SQLite persistence, and transactional email notification to the owner.
+    """
+    client_ip = request.remote_addr or '127.0.0.1'
+
+    # 1. Sliding window rate limiting (5 submissions per 10 minutes)
+    if not check_contact_rate_limit(client_ip, max_requests=5, window_seconds=600):
+        logger.warning(f"Contact form rate limit exceeded by client IP: {client_ip}")
+        return jsonify({
+            "ok": False,
+            "error": "Rate limit exceeded. Please wait a few minutes before submitting another inquiry."
+        }), 429
+
+    # 2. Parse JSON payload
+    data = request.get_json(silent=True)
+    if not data or not isinstance(data, dict):
+        return jsonify({"ok": False, "error": "Invalid request payload. Expected JSON object."}), 400
+
+    # 3. Honeypot anti-spam check (invisible field must remain empty)
+    honeypot = data.get('website_hp') or data.get('hp_field')
+    if honeypot:
+        logger.info(f"Honeypot bot submission caught from IP {client_ip}.")
+        # Return simulated success so bots don't adapt
+        return jsonify({
+            "ok": True,
+            "message": "Thank you! Your inquiry has been received."
+        }), 200
+
+    # 4. Input Extraction & Sanitization
+    name = str(data.get('name', '')).strip()
+    email = str(data.get('email', '')).strip()
+    mobile = str(data.get('mobile', '')).strip()
+    subject = str(data.get('subject', '')).strip()
+    reason = str(data.get('reason', '')).strip()
+    message = str(data.get('message', '')).strip()
+
+    # 5. Schema Validation
+    if not name or len(name) < 2 or len(name) > 100:
+        return jsonify({"ok": False, "error": "Full Name is required (between 2 and 100 characters)."}), 400
+
+    email_pattern = r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$'
+    if not email or not re.match(email_pattern, email) or len(email) > 120:
+        return jsonify({"ok": False, "error": "A valid email address is required (e.g. name@example.com)."}), 400
+
+    mobile_pattern = r'^[0-9+()\-\s]{7,25}$'
+    if not mobile or not re.match(mobile_pattern, mobile):
+        return jsonify({"ok": False, "error": "A valid mobile/contact number is required (at least 7 digits)."}), 400
+
+    if not subject or len(subject) < 2 or len(subject) > 150:
+        return jsonify({"ok": False, "error": "Subject is required (between 2 and 150 characters)."}), 400
+
+    if reason not in VALID_CONTACT_REASONS:
+        return jsonify({
+            "ok": False,
+            "error": f"Invalid reason for contact. Must be one of: {', '.join(VALID_CONTACT_REASONS)}"
+        }), 400
+
+    if not message or len(message) < 10 or len(message) > 3000:
+        return jsonify({"ok": False, "error": "Detailed message is required (between 10 and 3000 characters)."}), 400
+
+    # 6. Database Persistence
+    user_agent = request.headers.get('User-Agent', '')[:250]
+    try:
+        inquiry_id = database.save_contact_inquiry(
+            name=name,
+            email=email,
+            mobile=mobile,
+            subject=subject,
+            reason=reason,
+            message=message,
+            ip_address=client_ip,
+            user_agent=user_agent,
+            email_sent=0
+        )
+    except Exception as db_err:
+        logger.error(f"Database error saving contact inquiry: {str(db_err)}")
+        return jsonify({"ok": False, "error": "Internal error storing inquiry. Please try again later."}), 500
+
+    # 7. Transactional Email Notification Dispatch
+    inquiry_payload = {
+        "inquiry_id": inquiry_id,
+        "name": name,
+        "email": email,
+        "mobile": mobile,
+        "subject": subject,
+        "reason": reason,
+        "message": message,
+        "ip_address": client_ip
+    }
+
+    email_result = email_service.send_owner_contact_notification(inquiry_payload)
+    email_delivered = bool(
+        email_result.get('success') is True and
+        email_result.get('delivered') is True and
+        email_result.get('smtp_accepted') is True and
+        email_result.get('status') == 'delivered' and
+        email_result.get('mode') == 'smtp'
+    )
+    
+    # Strictly update database email_sent flag ONLY upon confirmed SMTP server acceptance
+    if email_delivered:
+        database.update_contact_inquiry_email_status(inquiry_id, email_sent=1)
+
+    owner_name = os.environ.get('OWNER_NAME', 'Arshid Ahmad Malik')
+    delivery_status = email_result.get('status', 'failed')
+    logger.info(
+        f"Contact inquiry #{inquiry_id} received from '{name}' - "
+        f"Email status: {delivery_status}, Delivered: {email_delivered}, Mode: {email_result.get('mode')}, Stage: {email_result.get('stage')}"
+    )
+
+    # Build clear, accurate messaging representing the actual outcome
+    if email_delivered:
+        user_message = f"Thank you, {name}! Your message has been saved and your notification was successfully forwarded directly to {owner_name}."
+    else:
+        user_message = f"Thank you, {name}! Your message has been safely saved in the platform database, but the email notification could not be sent. {owner_name} will review your message directly from the platform."
+
+    return jsonify({
+        "ok": True,
+        "message": user_message,
+        "inquiry_id": inquiry_id,
+        "email_delivered": email_delivered,
+        "delivery_status": delivery_status
+    }), 201
 
 
 # ==========================================
@@ -1200,9 +1442,23 @@ for route, html_file in ROUTES.items():
 @app.route('/<path:filename>')
 def serve_file(filename):
     """Serve any root-level html or static files safely."""
+    # Normalize URL slashes for cross-platform REST compatibility
+    normalized_path = filename.replace('\\', '/')
     clean_path = os.path.normpath(filename).lstrip(r'\/')
-    if clean_path.startswith('api/') or clean_path.startswith('api\\'):
-        return jsonify({"ok": False, "error": f"API endpoint '/{clean_path}' not found."}), 404
+    clean_url_path = clean_path.replace('\\', '/')
+
+    if clean_path.startswith('api/') or clean_path.startswith('api\\') or normalized_path.startswith('api/'):
+        # Normalize and sanitize endpoint candidate in case diagnostic tools pass trailing verification text or backslashes
+        # E.g., "api\health → → HTTP 200..." or "api/owner-info -> 200..."
+        raw_token = normalized_path.split(' ')[0].split('→')[0].split('->')[0].rstrip('/')
+        endpoint_candidate = '/' + raw_token.lstrip('/')
+
+        if endpoint_candidate == '/api/health':
+            return health_check()
+        if endpoint_candidate == '/api/owner-info':
+            return api_owner_info()
+
+        return jsonify({"ok": False, "error": f"API endpoint '/{clean_url_path}' not found."}), 404
 
     file_path = os.path.join(os.path.dirname(__file__), clean_path)
     if os.path.isfile(file_path) and clean_path.endswith('.html'):

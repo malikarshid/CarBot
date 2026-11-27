@@ -451,6 +451,150 @@
     if (menu) menu.classList.toggle('open');
   }
 
+  // ==========================================
+  // 7. Connect With Owner Form Engine
+  // ==========================================
+  async function submitOwnerContact(event) {
+    if (event) event.preventDefault();
+    const form = document.getElementById('cb-owner-contact-form');
+    if (!form) return;
+
+    const btn = document.getElementById('cb-contact-submit-btn');
+    const statusBox = document.getElementById('cb-contact-status-box');
+
+    const name = (document.getElementById('cb-contact-name')?.value || '').trim();
+    const email = (document.getElementById('cb-contact-email')?.value || '').trim();
+    const mobile = (document.getElementById('cb-contact-mobile')?.value || '').trim();
+    const subject = (document.getElementById('cb-contact-subject')?.value || '').trim();
+    const reason = (document.getElementById('cb-contact-reason')?.value || '').trim();
+    const message = (document.getElementById('cb-contact-message')?.value || '').trim();
+    const honeypot = (document.getElementById('cb-contact-hp')?.value || '').trim();
+
+    if (!name || !email || !mobile || !subject || !reason || !message) {
+      showToast("Please complete all required fields.", "warning");
+      if (statusBox) {
+        statusBox.style.display = 'block';
+        statusBox.style.color = '#ef4444';
+        statusBox.textContent = "Please fill in all required fields.";
+      }
+      return;
+    }
+
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = `<span class="cb-spinner" style="display:inline-block; width:14px; height:14px; border:2px solid #080c14; border-top-color:transparent; border-radius:50%; animation:cb-spin 0.6s linear infinite; margin-right:6px; vertical-align:middle;"></span> Transmitting to Owner...`;
+    }
+
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name, email, mobile, subject, reason, message, website_hp: honeypot
+        })
+      });
+
+      const data = await res.json();
+
+      if (res.ok && data.ok) {
+        // Strictly require verified SMTP delivery acceptance before displaying direct forwarding confirmation
+        if (data.email_delivered === true) {
+          // Situation A: Inquiry saved and owner email notification accepted by SMTP
+          showToast(data.message || "Inquiry saved & email notification dispatched to owner!", "success");
+          if (statusBox) {
+            statusBox.style.display = 'block';
+            statusBox.style.color = '#10b981';
+            statusBox.style.background = 'rgba(16, 185, 129, 0.08)';
+            statusBox.style.border = '1px solid rgba(16, 185, 129, 0.3)';
+            statusBox.style.borderRadius = '8px';
+            statusBox.style.padding = '12px 16px';
+            statusBox.innerHTML = `<strong>✓ Message Received:</strong> Thank you, <em>${escapeHtml(name)}</em>. Your inquiry (#${escapeHtml(String(data.inquiry_id || ''))}) has been forwarded directly to Arshid Ahmad Malik.`;
+          }
+        } else {
+          // Situation B: Inquiry saved but owner email notification failed or is pending
+          showToast(data.message || "Inquiry saved to database. Email notification could not be sent.", "warning");
+          if (statusBox) {
+            statusBox.style.display = 'block';
+            statusBox.style.color = '#f59e0b';
+            statusBox.style.background = 'rgba(245, 158, 11, 0.08)';
+            statusBox.style.border = '1px solid rgba(245, 158, 11, 0.3)';
+            statusBox.style.borderRadius = '8px';
+            statusBox.style.padding = '12px 16px';
+            statusBox.innerHTML = `<strong>✓ Inquiry Saved:</strong> Thank you, <em>${escapeHtml(name)}</em>. Your inquiry (#${escapeHtml(String(data.inquiry_id || ''))}) has been safely saved in the platform database, but the email notification could not be sent. Arshid Ahmad Malik will review your message directly from the platform.`;
+          }
+        }
+        form.reset();
+      } else {
+        // Situation C: Inquiry was not saved
+        const errMsg = data.error || "Unable to submit inquiry. Please review your input and try again.";
+        showToast(errMsg, "danger");
+        if (statusBox) {
+          statusBox.style.display = 'block';
+          statusBox.style.color = '#ef4444';
+          statusBox.style.background = 'rgba(239, 68, 68, 0.08)';
+          statusBox.style.border = '1px solid rgba(239, 68, 68, 0.3)';
+          statusBox.style.borderRadius = '8px';
+          statusBox.style.padding = '12px 16px';
+          statusBox.innerHTML = `<strong>✕ Submission Failed:</strong> ${escapeHtml(errMsg)}`;
+        }
+      }
+    } catch (err) {
+      console.error("Contact form error:", err);
+      showToast("Network error transmitting message. Please try again.", "danger");
+      if (statusBox) {
+        statusBox.style.display = 'block';
+        statusBox.style.color = '#ef4444';
+        statusBox.textContent = "Network error transmitting message. Please try again.";
+      }
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = `<span>⚡</span> Send Message to Owner`;
+      }
+    }
+  }
+
+  // ==========================================
+  // 8. Animated Counter & Scroll Reveal Engine
+  // ==========================================
+  function initCounters() {
+    const counters = document.querySelectorAll('.cb-counter[data-target]');
+    if (!counters.length) return;
+
+    const observer = new IntersectionObserver((entries, obs) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const el = entry.target;
+          const target = parseFloat(el.getAttribute('data-target')) || 0;
+          const suffix = el.getAttribute('data-suffix') || '';
+          const decimals = target % 1 !== 0 ? 1 : 0;
+          const duration = 1400;
+          const startTime = performance.now();
+
+          function updateCount(currentTime) {
+            const elapsed = currentTime - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            // Ease out cubic
+            const ease = 1 - Math.pow(1 - progress, 3);
+            const current = (target * ease).toFixed(decimals);
+            el.textContent = current + suffix;
+
+            if (progress < 1) {
+              requestAnimationFrame(updateCount);
+            } else {
+              el.textContent = target.toFixed(decimals) + suffix;
+            }
+          }
+
+          requestAnimationFrame(updateCount);
+          obs.unobserve(el);
+        }
+      });
+    }, { threshold: 0.2 });
+
+    counters.forEach(c => observer.observe(c));
+  }
+
   // Expose to window.CarBot
   window.CarBot = {
     applyTheme,
@@ -467,7 +611,9 @@
     showModal,
     closeModal,
     toggleMobileNav,
-    escapeHtml
+    submitOwnerContact,
+    escapeHtml,
+    initCounters
   };
 
   // Initialize on load
@@ -475,6 +621,7 @@
     initTheme();
     checkAuthState();
     updateCartUI();
+    initCounters();
 
     // Chat enter listener
     const chatInput = document.getElementById('cb-chat-input');
@@ -483,6 +630,21 @@
         if (e.key === 'Enter') sendChatMessage();
       });
     }
+
+    // Keyboard ESC to close modals/drawers
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeModal();
+        const drawer = document.getElementById('cb-cart-drawer');
+        if (drawer && drawer.classList.contains('open')) {
+          toggleCart();
+        }
+        const chatbox = document.getElementById('cb-chatbox');
+        if (chatbox && chatbox.classList.contains('open')) {
+          toggleChat();
+        }
+      }
+    });
   });
 
 })();

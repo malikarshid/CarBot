@@ -1,11 +1,14 @@
 # CarBot Core Application Dependencies
 # Compatible with Python 3.10, 3.11, 3.12, 3.13, 3.14
-# Owner: Arshid Ahmad Malik | Version: 2.2.0
+# Owner: Arshid Ahmad Malik | Version: 2.4.0
 flask>=3.0.0,<4.0.0
 python-dotenv>=1.0.0
 numpy>=1.26.0
 requests>=2.31.0
 gunicorn>=21.2.0
+
+# Testing & Quality Assurance
+pytest>=8.0.0
 
 # Optional Deep Learning Acceleration (TensorFlow / Keras)
 # Required only if retraining neural network models via model_regenerator.py.
