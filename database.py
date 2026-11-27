@@ -7,19 +7,57 @@ Owner: Arshid Ahmad Malik
 import sqlite3
 import os
 import json
+import logging
 from contextlib import contextmanager
 from werkzeug.security import generate_password_hash, check_password_hash
 from typing import Optional, Dict, List, Any
 import re
 
+logger = logging.getLogger("CarBot.Database")
+
+
+def is_serverless_environment() -> bool:
+    """Detect whether execution is occurring in a serverless environment (Vercel, AWS Lambda)."""
+    return bool(
+        os.environ.get('VERCEL') == '1'
+        or os.environ.get('VERCEL') == 'true'
+        or os.environ.get('AWS_LAMBDA_FUNCTION_NAME')
+        or os.environ.get('VERCEL_ENV')
+    )
+
+
 def get_db_path() -> str:
-    """Resolve database path from DATABASE_URL or DATABASE_PATH environment variables."""
+    """
+    Resolve database path with precedence:
+    1. DATABASE_URL environment variable (when pointing to SQLite: sqlite:///path or sqlite://path)
+    2. DATABASE_PATH environment variable (filesystem path)
+    3. Ephemeral /tmp/carbot.db fallback when running on Vercel / AWS Lambda
+    4. Default local SQLite file carbot.db in application root directory
+    """
     db_url = os.environ.get('DATABASE_URL')
     if db_url:
         if db_url.startswith('sqlite:///'):
             return db_url.replace('sqlite:///', '')
-        return db_url
-    return os.environ.get('DATABASE_PATH', os.path.join(os.path.dirname(__file__), 'carbot.db'))
+        if db_url.startswith('sqlite://'):
+            return db_url.replace('sqlite://', '')
+        if '://' in db_url:
+            scheme = db_url.split('://')[0]
+            logger.warning(
+                "DATABASE_URL specifies scheme '%s://', but CarBot 2.4.0 currently uses SQLite persistence. "
+                "Non-SQLite URI schemes are not supported without dedicated database drivers.",
+                scheme
+            )
+        else:
+            return db_url
+
+    db_path = os.environ.get('DATABASE_PATH')
+    if db_path:
+        return db_path
+
+    if is_serverless_environment():
+        return '/tmp/carbot.db'
+
+    return os.path.join(os.path.dirname(__file__), 'carbot.db')
 
 
 DB_PATH = get_db_path()
@@ -39,6 +77,26 @@ def get_db():
 
 def init_db():
     """Initialize database tables and seed demo vehicles."""
+    target_path = get_db_path()
+    db_dir = os.path.dirname(target_path)
+    if db_dir and not os.path.exists(db_dir):
+        try:
+            os.makedirs(db_dir, exist_ok=True)
+        except OSError as e:
+            logger.error("Failed to create database directory '%s': %s", db_dir, e)
+            raise
+
+    if is_serverless_environment() and not (os.environ.get('DATABASE_URL') or os.environ.get('DATABASE_PATH')):
+        logger.info(
+            "Serverless environment detected (Vercel/AWS Lambda). "
+            "Using ephemeral fallback SQLite database at: %s. "
+            "Note: /tmp storage is ephemeral across serverless cold starts. "
+            "Configure DATABASE_URL for persistent production data.",
+            target_path
+        )
+    else:
+        logger.info("Initializing database at: %s", target_path)
+
     with get_db() as conn:
         cursor = conn.cursor()
         
@@ -1106,4 +1164,8 @@ def set_app_setting(key: str, value: str, description: str = '') -> bool:
 
 
 # Auto-initialize database on import
-init_db()
+try:
+    init_db()
+except Exception as e:
+    logger.error("Auto-initialization of database failed during module import: %s", e)
+    raise
