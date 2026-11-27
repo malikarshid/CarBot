@@ -8,12 +8,17 @@ import sqlite3
 import os
 import json
 import logging
+import threading
 from contextlib import contextmanager
 from werkzeug.security import generate_password_hash, check_password_hash
 from typing import Optional, Dict, List, Any
 import re
 
 logger = logging.getLogger("CarBot.Database")
+
+# Global connection pool for PostgreSQL (Neon, Supabase, RDS)
+_pg_pool = None
+_pg_pool_lock = threading.Lock()
 
 
 def is_serverless_environment() -> bool:
@@ -26,10 +31,22 @@ def is_serverless_environment() -> bool:
     )
 
 
+def get_database_backend() -> str:
+    """
+    Determine the active database engine based on DATABASE_URL.
+    Returns 'postgres' when configured with postgresql:// or postgres:// URI,
+    otherwise defaults to 'sqlite'.
+    """
+    db_url = (os.environ.get('DATABASE_URL') or '').strip()
+    if db_url.startswith('postgres://') or db_url.startswith('postgresql://'):
+        return 'postgres'
+    return 'sqlite'
+
+
 def get_db_path() -> str:
     """
-    Resolve database path with precedence:
-    1. DATABASE_URL environment variable (when pointing to SQLite: sqlite:///path or sqlite://path)
+    Resolve database path or connection URL with precedence:
+    1. DATABASE_URL environment variable (PostgreSQL connection string or sqlite:///path)
     2. DATABASE_PATH environment variable (filesystem path)
     3. Ephemeral /tmp/carbot.db fallback when running on Vercel / AWS Lambda
     4. Default local SQLite file carbot.db in application root directory
@@ -40,11 +57,13 @@ def get_db_path() -> str:
             return db_url.replace('sqlite:///', '')
         if db_url.startswith('sqlite://'):
             return db_url.replace('sqlite://', '')
+        if db_url.startswith('postgres://') or db_url.startswith('postgresql://'):
+            return db_url
         if '://' in db_url:
             scheme = db_url.split('://')[0]
             logger.warning(
-                "DATABASE_URL specifies scheme '%s://', but CarBot 2.4.0 currently uses SQLite persistence. "
-                "Non-SQLite URI schemes are not supported without dedicated database drivers.",
+                "DATABASE_URL specifies scheme '%s://', which is not recognized. "
+                "Supported schemes are postgresql://, postgres://, and sqlite:///.",
                 scheme
             )
         else:
@@ -63,246 +82,649 @@ def get_db_path() -> str:
 DB_PATH = get_db_path()
 
 
+class DictRow(dict):
+    """
+    Row object compatible with sqlite3.Row:
+    Supports key access row['col'], positional index access row[0],
+    dictionary conversion dict(row), iteration, and len().
+    """
+    def __init__(self, keys, values):
+        super().__init__(zip(keys, values))
+        self._values = tuple(values)
+        self._keys = tuple(keys)
+
+    def __getitem__(self, item):
+        if isinstance(item, int):
+            return self._values[item]
+        return super().__getitem__(item)
+
+    def keys(self):
+        return self._keys
+
+
+def _translate_sql_placeholders(sql: str) -> str:
+    """Safely replace '?' parameter placeholders with '%s' outside single-quoted string literals."""
+    tokens = []
+    in_quote = False
+    escape = False
+    for ch in sql:
+        if ch == "'" and not escape:
+            in_quote = not in_quote
+            tokens.append(ch)
+        elif ch == '?' and not in_quote:
+            tokens.append('%s')
+        else:
+            tokens.append(ch)
+        if ch == '\\' and in_quote:
+            escape = not escape
+        else:
+            escape = False
+    return "".join(tokens)
+
+
+def _should_append_returning_id(sql_stripped: str) -> bool:
+    """Determine whether an INSERT query targets an auto-incrementing table and needs RETURNING id."""
+    upper_sql = sql_stripped.strip().upper()
+    if not upper_sql.startswith("INSERT INTO"):
+        return False
+    if "RETURNING" in upper_sql:
+        return False
+    auto_id_tables = {
+        'users', 'cars', 'orders', 'service_requests',
+        'service_history', 'contact_inquiries', 'user_activity'
+    }
+    parts = sql_stripped.strip().split()
+    if len(parts) >= 3:
+        table_candidate = parts[2].strip('("`\'').lower()
+        return table_candidate in auto_id_tables
+    return False
+
+
+class PostgresCursorWrapper:
+    """
+    Wraps a psycopg2 cursor to provide a sqlite3-compatible interface:
+    translates '?' to '%s', emulates cursor.lastrowid via RETURNING id,
+    and returns DictRow objects supporting both key and index access.
+    """
+    def __init__(self, raw_cursor):
+        self._cursor = raw_cursor
+        self.lastrowid = None
+
+    def execute(self, sql: str, params=None):
+        sql_translated = _translate_sql_placeholders(sql)
+        needs_returning = _should_append_returning_id(sql)
+        if needs_returning:
+            sql_translated = sql_translated.rstrip('; \t\n') + " RETURNING id;"
+
+        if params is not None:
+            self._cursor.execute(sql_translated, params)
+        else:
+            self._cursor.execute(sql_translated)
+
+        if needs_returning:
+            try:
+                ret_row = self._cursor.fetchone()
+                if ret_row:
+                    self.lastrowid = ret_row[0]
+            except Exception:
+                self.lastrowid = None
+        else:
+            self.lastrowid = None
+        return self
+
+    def executemany(self, sql: str, seq_of_params):
+        sql_translated = _translate_sql_placeholders(sql)
+        self._cursor.executemany(sql_translated, seq_of_params)
+        self.lastrowid = None
+        return self
+
+    def fetchone(self):
+        row = self._cursor.fetchone()
+        if row is None:
+            return None
+        col_names = [desc[0] for desc in self._cursor.description]
+        return DictRow(col_names, row)
+
+    def fetchall(self):
+        rows = self._cursor.fetchall()
+        if not rows:
+            return []
+        col_names = [desc[0] for desc in self._cursor.description]
+        return [DictRow(col_names, r) for r in rows]
+
+    def fetchmany(self, size=None):
+        rows = self._cursor.fetchmany(size) if size else self._cursor.fetchmany()
+        if not rows:
+            return []
+        col_names = [desc[0] for desc in self._cursor.description]
+        return [DictRow(col_names, r) for r in rows]
+
+    @property
+    def rowcount(self):
+        return self._cursor.rowcount
+
+    @property
+    def description(self):
+        return self._cursor.description
+
+    def close(self):
+        self._cursor.close()
+
+
+class PostgresConnectionWrapper:
+    """
+    Wraps a psycopg2 connection borrowed from a pool to provide
+    context manager cleanup and commit/rollback capabilities.
+    """
+    def __init__(self, raw_conn, pool):
+        self._conn = raw_conn
+        self._pool = pool
+        self._closed = False
+
+    def cursor(self):
+        return PostgresCursorWrapper(self._conn.cursor())
+
+    def commit(self):
+        self._conn.commit()
+
+    def rollback(self):
+        self._conn.rollback()
+
+    def close(self):
+        if not self._closed:
+            self._closed = True
+            if self._pool and not getattr(self._pool, 'closed', False):
+                self._pool.putconn(self._conn)
+            else:
+                self._conn.close()
+
+
+def get_pg_connection_pool(database_url: str):
+    """
+    Manage a thread-safe connection pool for PostgreSQL connections.
+    Normalizes 'postgres://' URLs to 'postgresql://' for psycopg2 compliance.
+    """
+    global _pg_pool
+    if _pg_pool is None or getattr(_pg_pool, 'closed', False):
+        with _pg_pool_lock:
+            if _pg_pool is None or getattr(_pg_pool, 'closed', False):
+                normalized_url = database_url
+                if normalized_url.startswith('postgres://'):
+                    normalized_url = 'postgresql://' + normalized_url[len('postgres://'):]
+                import psycopg2.pool
+                _pg_pool = psycopg2.pool.ThreadedConnectionPool(1, 10, dsn=normalized_url)
+                logger.info("Initialized PostgreSQL threaded connection pool.")
+    return _pg_pool
+
+
+def close_pg_connection_pool():
+    """Close all open connections in the PostgreSQL connection pool."""
+    global _pg_pool
+    with _pg_pool_lock:
+        if _pg_pool and not getattr(_pg_pool, 'closed', False):
+            _pg_pool.closeall()
+            _pg_pool = None
+            logger.info("Closed PostgreSQL connection pool.")
+
+
 @contextmanager
 def get_db():
-    """Get a database connection with dictionary-like row access, safely closed after context exits."""
-    conn = sqlite3.connect(get_db_path())
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON;")
-    try:
-        yield conn
-    finally:
-        conn.close()
+    """
+    Get a database connection with dictionary-like row access, safely closed after context exits.
+    Automatically routes to PostgreSQL connection pool or SQLite connection based on configuration.
+    """
+    backend = get_database_backend()
+    if backend == 'postgres':
+        db_url = get_db_path()
+        pool = get_pg_connection_pool(db_url)
+        conn = pool.getconn()
+        wrapped_conn = PostgresConnectionWrapper(conn, pool)
+        try:
+            yield wrapped_conn
+        except Exception:
+            try:
+                wrapped_conn.rollback()
+            except Exception:
+                pass
+            raise
+        finally:
+            wrapped_conn.close()
+    else:
+        conn = sqlite3.connect(get_db_path())
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON;")
+        try:
+            yield conn
+        except Exception:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+            raise
+        finally:
+            conn.close()
+
+
+PG_SCHEMA_STATEMENTS = [
+    """
+    CREATE TABLE IF NOT EXISTS users (
+        id SERIAL PRIMARY KEY,
+        username VARCHAR(255) UNIQUE NOT NULL,
+        email VARCHAR(255) UNIQUE NOT NULL,
+        password_hash TEXT NOT NULL,
+        full_name VARCHAR(255) NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS cars (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        make VARCHAR(100) NOT NULL,
+        model VARCHAR(100) NOT NULL,
+        year INTEGER NOT NULL,
+        mileage INTEGER NOT NULL DEFAULT 50000,
+        engine VARCHAR(100) DEFAULT 'Petrol',
+        color VARCHAR(50) DEFAULT 'Silver',
+        license_plate VARCHAR(50) DEFAULT '',
+        notes TEXT DEFAULT '',
+        status VARCHAR(50) DEFAULT 'Good',
+        rpm INTEGER DEFAULT 2500,
+        temperature INTEGER DEFAULT 85,
+        oil_level INTEGER DEFAULT 90,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS orders (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        order_number VARCHAR(100) UNIQUE NOT NULL,
+        total_amount DOUBLE PRECISION NOT NULL,
+        items_json TEXT NOT NULL,
+        status VARCHAR(50) DEFAULT 'Confirmed',
+        shipping_name VARCHAR(255),
+        shipping_address TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS parts (
+        id VARCHAR(100) PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        category VARCHAR(100) NOT NULL,
+        oem_number VARCHAR(100),
+        brand VARCHAR(100) NOT NULL,
+        condition_type VARCHAR(100) DEFAULT 'New OEM',
+        description TEXT,
+        base_price DOUBLE PRECISION NOT NULL,
+        price_inr DOUBLE PRECISION NOT NULL,
+        image_url TEXT,
+        warranty VARCHAR(100),
+        specs_json TEXT,
+        compatibility_json TEXT,
+        in_stock INTEGER DEFAULT 1,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS part_offers (
+        id SERIAL PRIMARY KEY,
+        part_id VARCHAR(100) NOT NULL REFERENCES parts(id) ON DELETE CASCADE,
+        seller_name VARCHAR(255) NOT NULL,
+        seller_location VARCHAR(255) NOT NULL,
+        seller_rating DOUBLE PRECISION DEFAULT 4.5,
+        seller_reviews INTEGER DEFAULT 50,
+        condition VARCHAR(100) NOT NULL,
+        price DOUBLE PRECISION NOT NULL,
+        price_inr DOUBLE PRECISION NOT NULL,
+        delivery_charge DOUBLE PRECISION DEFAULT 0.0,
+        delivery_days INTEGER DEFAULT 2,
+        stock_status VARCHAR(50) DEFAULT 'In Stock',
+        warranty VARCHAR(100),
+        return_policy VARCHAR(255),
+        source_type VARCHAR(100) DEFAULT 'Verified Distributor',
+        source_url TEXT,
+        last_verified TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (part_id) REFERENCES parts(id) ON DELETE CASCADE
+    );
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS service_providers (
+        id VARCHAR(100) PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        category VARCHAR(100) NOT NULL,
+        provider_type VARCHAR(100) NOT NULL,
+        address TEXT NOT NULL,
+        city VARCHAR(100) NOT NULL,
+        pin_code VARCHAR(50),
+        lat DOUBLE PRECISION NOT NULL,
+        lng DOUBLE PRECISION NOT NULL,
+        phone VARCHAR(50),
+        website TEXT,
+        rating DOUBLE PRECISION DEFAULT 4.8,
+        reviews_count INTEGER DEFAULT 100,
+        rating_source VARCHAR(100),
+        hours VARCHAR(100),
+        specialties_json TEXT,
+        services_offered_json TEXT,
+        verified INTEGER DEFAULT 1,
+        last_checked TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS service_requests (
+        id SERIAL PRIMARY KEY,
+        request_number VARCHAR(100) UNIQUE NOT NULL,
+        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        provider_id VARCHAR(100) NOT NULL,
+        provider_name VARCHAR(255) NOT NULL,
+        vehicle_info TEXT NOT NULL,
+        service_category VARCHAR(100) NOT NULL,
+        problem_description TEXT NOT NULL,
+        preferred_date VARCHAR(50),
+        contact_name VARCHAR(255) NOT NULL,
+        contact_phone VARCHAR(50) NOT NULL,
+        contact_email VARCHAR(255) NOT NULL,
+        status VARCHAR(50) DEFAULT 'Pending',
+        estimated_cost DOUBLE PRECISION,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS service_history (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        car_id INTEGER NOT NULL REFERENCES cars(id) ON DELETE CASCADE,
+        service_date VARCHAR(50) NOT NULL,
+        service_type VARCHAR(100) NOT NULL,
+        mileage INTEGER NOT NULL,
+        cost DOUBLE PRECISION NOT NULL,
+        workshop_name VARCHAR(255) NOT NULL,
+        notes TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS contact_inquiries (
+        id SERIAL PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        email VARCHAR(255) NOT NULL,
+        mobile VARCHAR(50) NOT NULL,
+        subject VARCHAR(255) NOT NULL,
+        reason VARCHAR(100) NOT NULL,
+        message TEXT NOT NULL,
+        ip_address VARCHAR(50),
+        user_agent TEXT,
+        email_sent INTEGER DEFAULT 0,
+        status VARCHAR(50) DEFAULT 'New',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS user_activity (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        action VARCHAR(100) NOT NULL,
+        details_json TEXT,
+        ip_address VARCHAR(50),
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS app_settings (
+        key VARCHAR(100) PRIMARY KEY,
+        value TEXT NOT NULL,
+        description TEXT,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    """
+]
+
+
+def _init_sqlite_schema(cursor):
+    """Create all SQLite tables and foreign key constraints."""
+    # 1. Users table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT UNIQUE NOT NULL,
+            email TEXT UNIQUE NOT NULL,
+            password_hash TEXT NOT NULL,
+            full_name TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+    """)
+
+    # 2. Vehicles / Cars table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS cars (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER,
+            make TEXT NOT NULL,
+            model TEXT NOT NULL,
+            year INTEGER NOT NULL,
+            mileage INTEGER NOT NULL DEFAULT 50000,
+            engine TEXT DEFAULT 'Petrol',
+            color TEXT DEFAULT 'Silver',
+            license_plate TEXT DEFAULT '',
+            notes TEXT DEFAULT '',
+            status TEXT DEFAULT 'Good',
+            rpm INTEGER DEFAULT 2500,
+            temperature INTEGER DEFAULT 85,
+            oil_level INTEGER DEFAULT 90,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+    """)
+
+    # 3. Orders table (for parts shop)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS orders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER,
+            order_number TEXT UNIQUE NOT NULL,
+            total_amount REAL NOT NULL,
+            items_json TEXT NOT NULL,
+            status TEXT DEFAULT 'Confirmed',
+            shipping_name TEXT,
+            shipping_address TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+        );
+    """)
+
+    # 4. Spare Parts Catalogue Table (15 Automotive Categories)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS parts (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            category TEXT NOT NULL,
+            oem_number TEXT,
+            brand TEXT NOT NULL,
+            condition_type TEXT DEFAULT 'New OEM',
+            description TEXT,
+            base_price REAL NOT NULL,
+            price_inr REAL NOT NULL,
+            image_url TEXT,
+            warranty TEXT,
+            specs_json TEXT,
+            compatibility_json TEXT NOT NULL,
+            in_stock INTEGER DEFAULT 1,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+    """)
+
+    # 5. Multi-Seller Part Offers Table (for "Find the Best Price" Comparison)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS part_offers (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            part_id TEXT NOT NULL,
+            seller_name TEXT NOT NULL,
+            seller_location TEXT NOT NULL,
+            seller_rating REAL DEFAULT 4.5,
+            seller_reviews INTEGER DEFAULT 50,
+            condition TEXT NOT NULL,
+            price REAL NOT NULL,
+            price_inr REAL NOT NULL,
+            delivery_charge REAL DEFAULT 0.0,
+            delivery_days INTEGER DEFAULT 2,
+            stock_status TEXT DEFAULT 'In Stock',
+            warranty TEXT,
+            return_policy TEXT,
+            source_type TEXT DEFAULT 'Verified Distributor',
+            source_url TEXT,
+            last_verified TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (part_id) REFERENCES parts(id) ON DELETE CASCADE
+        );
+    """)
+
+    # 6. Service Providers / Workshops Directory Table (19 Provider Categories)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS service_providers (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            category TEXT NOT NULL,
+            provider_type TEXT NOT NULL,
+            address TEXT NOT NULL,
+            city TEXT NOT NULL,
+            pin_code TEXT,
+            lat REAL NOT NULL,
+            lng REAL NOT NULL,
+            phone TEXT,
+            website TEXT,
+            rating REAL DEFAULT 4.8,
+            reviews_count INTEGER DEFAULT 100,
+            rating_source TEXT,
+            hours TEXT,
+            specialties_json TEXT,
+            services_offered_json TEXT,
+            verified INTEGER DEFAULT 1,
+            last_checked TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+    """)
+
+    # 7. Service & Quote Requests Table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS service_requests (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            request_number TEXT UNIQUE NOT NULL,
+            user_id INTEGER,
+            provider_id TEXT NOT NULL,
+            provider_name TEXT NOT NULL,
+            vehicle_info TEXT NOT NULL,
+            service_category TEXT NOT NULL,
+            problem_description TEXT NOT NULL,
+            preferred_date TEXT,
+            contact_name TEXT NOT NULL,
+            contact_phone TEXT NOT NULL,
+            contact_email TEXT NOT NULL,
+            status TEXT DEFAULT 'Pending',
+            estimated_cost REAL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+        );
+    """)
+
+    # 8. Digital Vehicle Service History Table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS service_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            car_id INTEGER NOT NULL,
+            service_date TEXT NOT NULL,
+            service_type TEXT NOT NULL,
+            mileage INTEGER NOT NULL,
+            cost REAL NOT NULL,
+            workshop_name TEXT NOT NULL,
+            notes TEXT DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (car_id) REFERENCES cars(id) ON DELETE CASCADE
+        );
+    """)
+
+    # 9. Contact Inquiries Table (Owner Inbound Messages)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS contact_inquiries (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            email TEXT NOT NULL,
+            mobile TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            message TEXT NOT NULL,
+            ip_address TEXT,
+            user_agent TEXT,
+            email_sent INTEGER DEFAULT 0,
+            status TEXT DEFAULT 'New',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+    """)
+
+    # 10. User Activity Audit Log
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS user_activity (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER,
+            action TEXT NOT NULL,
+            details_json TEXT,
+            ip_address TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+        );
+    """)
+
+    # 11. Application Settings & Runtime Configuration
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS app_settings (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL,
+            description TEXT,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+    """)
 
 
 def init_db():
     """Initialize database tables and seed demo vehicles."""
-    target_path = get_db_path()
-    db_dir = os.path.dirname(target_path)
-    if db_dir and not os.path.exists(db_dir):
-        try:
-            os.makedirs(db_dir, exist_ok=True)
-        except OSError as e:
-            logger.error("Failed to create database directory '%s': %s", db_dir, e)
-            raise
+    backend = get_database_backend()
+    if backend == 'sqlite':
+        target_path = get_db_path()
+        db_dir = os.path.dirname(target_path)
+        if db_dir and not os.path.exists(db_dir):
+            try:
+                os.makedirs(db_dir, exist_ok=True)
+            except OSError as e:
+                logger.error("Failed to create database directory '%s': %s", db_dir, e)
+                raise
 
-    if is_serverless_environment() and not (os.environ.get('DATABASE_URL') or os.environ.get('DATABASE_PATH')):
-        logger.info(
-            "Serverless environment detected (Vercel/AWS Lambda). "
-            "Using ephemeral fallback SQLite database at: %s. "
-            "Note: /tmp storage is ephemeral across serverless cold starts. "
-            "Configure DATABASE_URL for persistent production data.",
-            target_path
-        )
+        if is_serverless_environment() and not (os.environ.get('DATABASE_URL') or os.environ.get('DATABASE_PATH')):
+            logger.info(
+                "Serverless environment detected (Vercel/AWS Lambda). "
+                "Using ephemeral fallback SQLite database at: %s. "
+                "Note: /tmp storage is ephemeral across serverless cold starts. "
+                "Configure DATABASE_URL with a PostgreSQL instance for durable production persistence.",
+                target_path
+            )
+        else:
+            logger.info("Initializing SQLite database at: %s", target_path)
     else:
-        logger.info("Initializing database at: %s", target_path)
+        logger.info("Initializing PostgreSQL database engine with connection pooling.")
 
     with get_db() as conn:
         cursor = conn.cursor()
-        
-        # 1. Users table
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username TEXT UNIQUE NOT NULL,
-                email TEXT UNIQUE NOT NULL,
-                password_hash TEXT NOT NULL,
-                full_name TEXT NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            );
-        """)
-        
-        # 2. Vehicles / Cars table
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS cars (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER,
-                make TEXT NOT NULL,
-                model TEXT NOT NULL,
-                year INTEGER NOT NULL,
-                mileage INTEGER NOT NULL DEFAULT 50000,
-                engine TEXT DEFAULT 'Petrol',
-                color TEXT DEFAULT 'Silver',
-                license_plate TEXT DEFAULT '',
-                notes TEXT DEFAULT '',
-                status TEXT DEFAULT 'Good',
-                rpm INTEGER DEFAULT 2500,
-                temperature INTEGER DEFAULT 85,
-                oil_level INTEGER DEFAULT 90,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-            );
-        """)
-        
-        # 3. Orders table (for parts shop)
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS orders (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER,
-                order_number TEXT UNIQUE NOT NULL,
-                total_amount REAL NOT NULL,
-                items_json TEXT NOT NULL,
-                status TEXT DEFAULT 'Confirmed',
-                shipping_name TEXT,
-                shipping_address TEXT,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
-            );
-        """)
 
-        # 4. Spare Parts Catalogue Table (15 Automotive Categories)
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS parts (
-                id TEXT PRIMARY KEY,
-                name TEXT NOT NULL,
-                category TEXT NOT NULL,
-                oem_number TEXT,
-                brand TEXT NOT NULL,
-                condition_type TEXT DEFAULT 'New OEM',
-                description TEXT,
-                base_price REAL NOT NULL,
-                price_inr REAL NOT NULL,
-                image_url TEXT,
-                warranty TEXT,
-                specs_json TEXT,
-                compatibility_json TEXT NOT NULL,
-                in_stock INTEGER DEFAULT 1,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            );
-        """)
-
-        # 5. Multi-Seller Part Offers Table (for "Find the Best Price" Comparison)
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS part_offers (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                part_id TEXT NOT NULL,
-                seller_name TEXT NOT NULL,
-                seller_location TEXT NOT NULL,
-                seller_rating REAL DEFAULT 4.5,
-                seller_reviews INTEGER DEFAULT 50,
-                condition TEXT NOT NULL,
-                price REAL NOT NULL,
-                price_inr REAL NOT NULL,
-                delivery_charge REAL DEFAULT 0.0,
-                delivery_days INTEGER DEFAULT 2,
-                stock_status TEXT DEFAULT 'In Stock',
-                warranty TEXT,
-                return_policy TEXT,
-                source_type TEXT DEFAULT 'Verified Distributor',
-                source_url TEXT,
-                last_verified TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (part_id) REFERENCES parts(id) ON DELETE CASCADE
-            );
-        """)
-
-        # 6. Service Providers / Workshops Directory Table (19 Provider Categories)
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS service_providers (
-                id TEXT PRIMARY KEY,
-                name TEXT NOT NULL,
-                category TEXT NOT NULL,
-                provider_type TEXT NOT NULL,
-                address TEXT NOT NULL,
-                city TEXT NOT NULL,
-                pin_code TEXT,
-                lat REAL NOT NULL,
-                lng REAL NOT NULL,
-                phone TEXT,
-                website TEXT,
-                rating REAL DEFAULT 4.8,
-                reviews_count INTEGER DEFAULT 100,
-                rating_source TEXT,
-                hours TEXT,
-                specialties_json TEXT,
-                services_offered_json TEXT,
-                verified INTEGER DEFAULT 1,
-                last_checked TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            );
-        """)
-
-        # 7. Service & Quote Requests Table
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS service_requests (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                request_number TEXT UNIQUE NOT NULL,
-                user_id INTEGER,
-                provider_id TEXT NOT NULL,
-                provider_name TEXT NOT NULL,
-                vehicle_info TEXT NOT NULL,
-                service_category TEXT NOT NULL,
-                problem_description TEXT NOT NULL,
-                preferred_date TEXT,
-                contact_name TEXT NOT NULL,
-                contact_phone TEXT NOT NULL,
-                contact_email TEXT NOT NULL,
-                status TEXT DEFAULT 'Pending',
-                estimated_cost REAL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
-            );
-        """)
-
-        # 8. Digital Vehicle Service History Table
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS service_history (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER NOT NULL,
-                car_id INTEGER NOT NULL,
-                service_date TEXT NOT NULL,
-                service_type TEXT NOT NULL,
-                mileage INTEGER NOT NULL,
-                cost REAL NOT NULL,
-                workshop_name TEXT NOT NULL,
-                notes TEXT DEFAULT '',
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-                FOREIGN KEY (car_id) REFERENCES cars(id) ON DELETE CASCADE
-            );
-        """)
-
-        # 9. Contact Inquiries Table (Owner Inbound Messages)
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS contact_inquiries (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                email TEXT NOT NULL,
-                mobile TEXT NOT NULL,
-                subject TEXT NOT NULL,
-                reason TEXT NOT NULL,
-                message TEXT NOT NULL,
-                ip_address TEXT,
-                user_agent TEXT,
-                email_sent INTEGER DEFAULT 0,
-                status TEXT DEFAULT 'New',
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            );
-        """)
-
-        # 10. User Activity Audit Log
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS user_activity (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER,
-                action TEXT NOT NULL,
-                details_json TEXT,
-                ip_address TEXT,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
-            );
-        """)
-
-        # 11. Application Settings & Runtime Configuration
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS app_settings (
-                key TEXT PRIMARY KEY,
-                value TEXT NOT NULL,
-                description TEXT,
-                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            );
-        """)
-        
-        conn.commit()
+        if backend == 'postgres':
+            logger.info("Ensuring PostgreSQL schema tables exist...")
+            for stmt in PG_SCHEMA_STATEMENTS:
+                cursor.execute(stmt)
+            conn.commit()
+        else:
+            _init_sqlite_schema(cursor)
+            conn.commit()
 
         # Seed default demo user if not present
         cursor.execute("SELECT id FROM users WHERE email = 'arshid@carbot.ai'")
@@ -395,7 +817,7 @@ def create_user(username: str, email: str, password: str, full_name: str) -> Dic
 
     if not username or not email or not password:
         raise ValueError("Username, email, and password are required.")
-    
+
     if len(password) < 6:
         raise ValueError("Password must be at least 6 characters.")
 
@@ -405,9 +827,9 @@ def create_user(username: str, email: str, password: str, full_name: str) -> Dic
 
     if not re.match(r'^[a-zA-Z0-9_.-]{3,30}$', username):
         raise ValueError("Username must be between 3 and 30 alphanumeric characters.")
-    
+
     password_hash = generate_password_hash(password)
-    
+
     with get_db() as conn:
         cursor = conn.cursor()
         try:
@@ -441,7 +863,7 @@ def authenticate_user(credential: str, password: str) -> Optional[Dict[str, Any]
             WHERE lower(email) = ? OR lower(username) = ?
         """, (credential, credential))
         user = cursor.fetchone()
-        
+
         if user and check_password_hash(user['password_hash'], password):
             return {
                 "id": user['id'],
@@ -564,7 +986,7 @@ def get_car_by_id(car_id: int, user_id: Optional[int] = None) -> Optional[Dict[s
             cursor.execute("SELECT * FROM cars WHERE id = ? AND user_id = ?", (car_id, user_id))
         else:
             cursor.execute("""
-                SELECT * FROM cars 
+                SELECT * FROM cars
                 WHERE id = ? AND (user_id IS NULL OR user_id = (SELECT id FROM users WHERE email = 'arshid@carbot.ai' LIMIT 1))
             """, (car_id,))
         row = cursor.fetchone()
@@ -574,7 +996,7 @@ def get_car_by_id(car_id: int, user_id: Optional[int] = None) -> Optional[Dict[s
 def add_car_to_db(car_data: Dict[str, Any], user_id: Optional[int] = None) -> Dict[str, Any]:
     """Add a new vehicle to the database with bounds validation."""
     m = _clamp_car_metrics(car_data)
-    
+
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("""
@@ -583,7 +1005,7 @@ def add_car_to_db(car_data: Dict[str, Any], user_id: Optional[int] = None) -> Di
         """, (user_id, m['make'], m['model'], m['year'], m['mileage'], m['engine'], m['color'], m['license_plate'], m['notes'], m['status'], m['rpm'], m['temperature'], m['oil_level']))
         conn.commit()
         car_id = cursor.lastrowid
-        
+
         return get_car_by_id(car_id, user_id)
 
 
@@ -599,9 +1021,9 @@ def update_car_in_db(car_id: int, car_data: Dict[str, Any], user_id: Optional[in
     # Guests cannot modify vehicles belonging to registered users
     if user_id is None and existing.get('user_id') is not None:
         return None
-        
+
     m = _clamp_car_metrics(car_data, existing)
-    
+
     with get_db() as conn:
         cursor = conn.cursor()
         if user_id is not None:
@@ -652,7 +1074,7 @@ def create_order_in_db(order_data: Dict[str, Any], user_id: Optional[int] = None
     total_amount = float(order_data.get('total_amount', 0.0))
     shipping_name = (order_data.get('shipping_name') or 'Customer').strip()
     shipping_address = (order_data.get('shipping_address') or 'Standard Delivery').strip()
-    
+
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("""
@@ -661,7 +1083,7 @@ def create_order_in_db(order_data: Dict[str, Any], user_id: Optional[int] = None
         """, (user_id, order_number, total_amount, json.dumps(items), shipping_name, shipping_address))
         conn.commit()
         order_id = cursor.lastrowid
-        
+
         return {
             "id": order_id,
             "order_number": order_number,

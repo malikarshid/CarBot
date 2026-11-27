@@ -1094,6 +1094,7 @@ def get_model_info():
 @app.route('/api/health', methods=['GET'])
 def health_check():
     db_status = check_db_health()
+    backend_name = "PostgreSQL" if database.get_database_backend() == 'postgres' else "SQLite"
     return jsonify({
         "status": "healthy" if db_status else "degraded",
         "app": "CarBot",
@@ -1101,7 +1102,7 @@ def health_check():
         "version": "2.4.0",
         "owner": os.environ.get('OWNER_NAME', 'Arshid Ahmad Malik'),
         "owner_profession": os.environ.get('OWNER_PROFESSION', 'Electronics and Communication (ECE) Engineer'),
-        "database": "SQLite (Connected)" if db_status else "SQLite (Error)",
+        "database": f"{backend_name} (Connected)" if db_status else f"{backend_name} (Error)",
         "diagnostics_ready": True
     })
 
@@ -1123,11 +1124,12 @@ def check_db_health():
                     counts[table] = cursor.fetchone()[0]
                 except Exception:
                     counts[table] = 0
+            backend_engine = "PostgreSQL (Neon/Supabase Pool)" if database.get_database_backend() == 'postgres' else "SQLite 3 (WAL/ThreadSafe)"
             return {
                 "healthy": True,
                 "ping_ms": ping_ms,
                 "tables": counts,
-                "engine": "SQLite 3 (WAL/ThreadSafe)"
+                "engine": backend_engine
             }
     except Exception as e:
         return {
